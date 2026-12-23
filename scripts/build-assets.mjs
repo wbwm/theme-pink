@@ -7,6 +7,13 @@ const icons = path.join(assets, "icons");
 const out = path.join(root, "src", "styles", "_assets.less");
 const fontsOut = path.join(root, "src", "styles", "_fonts.less");
 
+// Online font hosting (GitHub repo served by jsDelivr). Pinned to the commit that added assets/fonts.
+const FONT_COMMIT = "b0f7406a0489bb556002c58ddf348a5163adca8d";
+const FONT_BASES = [
+  `https://cdn.jsdelivr.net/gh/wbwm/theme-pink@${FONT_COMMIT}/assets/fonts/`,
+  `https://fastly.jsdelivr.net/gh/wbwm/theme-pink@${FONT_COMMIT}/assets/fonts/`,
+];
+
 function svgUri(file, dir = icons) {
   const raw = fs.readFileSync(path.join(dir, file), "utf8").trim();
   return `url("data:image/svg+xml,${encodeURIComponent(raw)}")`;
@@ -33,20 +40,21 @@ lines.push("}", "");
 fs.writeFileSync(out, lines.join("\n"), "utf8");
 
 const faces = [
-  ["HarmonyOS Sans", "300", "HarmonyOS_Sans_regular.sub.woff2"],
-  ["HarmonyOS Sans", "normal", "HarmonyOS_Sans_regular.sub.woff2"],
-  ["HarmonyOS Sans", "500", "HarmonyOS_Sans_medium.sub.woff2"],
+  ["HarmonyOS Sans", "300", "HarmonyOS_Sans_light.woff2"],
+  ["HarmonyOS Sans", "normal", "HarmonyOS_Sans_regular.woff2"],
+  ["HarmonyOS Sans", "500", "HarmonyOS_Sans_medium.woff2"],
   ["Rounded Mplus 1c", "normal", "RoundedMplus1c_regular.woff2"],
   ["Rounded Mplus 1c", "bold", "RoundedMplus1c_bold.woff2"],
   ["Source Code Pro", "normal", "SourceCodePro_regular.woff2"],
 ];
 const fontLines = [
-  "/* Auto-generated from assets/ by scripts/build-assets.mjs — do not edit */",
+  "/* Auto-generated from assets/fonts by scripts/build-assets.mjs — do not edit */",
   "@font-face { font-family: 'Color Emoji'; src: local('Apple Color Emoji'), local('Segoe UI Emoji'), local('Segoe UI Symbol'), local('Noto Color Emoji'); }",
 ];
 for (const [family, weight, file] of faces) {
+  const sources = FONT_BASES.map((base) => `url('${base}${file}') format('woff2')`).join(",\n    ");
   fontLines.push(
-    `@font-face { font-family: '${family}'; src: ${dataUri(file, "font/woff2")} format('woff2'); font-weight: ${weight}; font-display: swap; }`,
+    `@font-face {\n  font-family: '${family}';\n  src: ${sources};\n  font-weight: ${weight};\n  font-display: swap;\n}`,
   );
 }
 fs.writeFileSync(fontsOut, fontLines.join("\n") + "\n", "utf8");

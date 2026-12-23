@@ -41,6 +41,7 @@ export function PinkPostCard({
       data-pk-entry-id={entryId}
       data-date={isoDate}
       data-author={authorName}
+      data-url={href}
     >
       <div class="pk-post-avatar">
         {avatar ? (
@@ -51,7 +52,7 @@ export function PinkPostCard({
       </div>
       <div class="pk-post-main">
         <header class="pk-post-header">
-          <div class="pk-post-title pk-selectable" data-href={href}>
+          <div class="pk-post-title pk-selectable">
             {authorName}
           </div>
           {pinned ? (
@@ -106,7 +107,7 @@ export function PinkPostCard({
               ))}
             </ul>
           </div>
-          <div class="pk-fun-area pk-post-comment pk-show">
+          <div class="pk-fun-area pk-post-comment">
             <ul class="pk-comment-itemslist" />
           </div>
         </aside>

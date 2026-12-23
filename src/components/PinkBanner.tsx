@@ -10,19 +10,15 @@ interface Props {
   showAvatar: boolean;
 }
 
-export function PinkBanner({ site, labels, homeHref, avatar, subtitle, showAvatar }: Props) {
+export function PinkBanner({ site, homeHref, avatar, subtitle, showAvatar }: Props) {
   return (
     <header id="pk-banner">
       <div id="pk-banner-bg" aria-hidden="true" />
       <div id="pk-banner-info">
         <div class="pk-name">
-          <strong
-            class={site.locale === "en" ? "en" : "zh"}
-            data-link={homeHref}
-            title={site.siteName}
-          >
-            {site.siteName}
-          </strong>
+          <a class="pk-name-link" href={homeHref} title={site.siteName}>
+            <strong class={site.locale === "en" ? "en" : "zh"}>{site.siteName}</strong>
+          </a>
         </div>
         {showAvatar ? (
           <div

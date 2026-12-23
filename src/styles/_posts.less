@@ -54,10 +54,6 @@ html[lang^="en"] .pk-posts { --pk-post-fun-btn-lr-offset: 15px; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
-}
-.pk-post > .pk-post-main > header.pk-post-header > .pk-post-title:hover {
-  text-decoration: underline;
 }
 .pk-post > .pk-post-main > header.pk-post-header > .pk-post-status {
   width: 20px;
@@ -354,6 +350,10 @@ html[lang^="en"] .pk-posts { --pk-post-fun-btn-lr-offset: 15px; }
   margin: 0;
   padding: 0;
   list-style: none;
+  width: 100%;
+}
+.pk-post > .pk-post-main > aside.pk-post-aside > .pk-post-like > ul.pk-like-userslist,
+.pk-post > .pk-post-main > aside.pk-post-aside > .pk-post-comment.pk-single > ul.pk-comment-itemslist {
   width: calc(100% - 26px);
 }
 .pk-post > .pk-post-main > aside.pk-post-aside > .pk-post-like > ul {
@@ -371,6 +371,21 @@ html[lang^="en"] .pk-posts { --pk-post-fun-btn-lr-offset: 15px; }
   content: attr(data-separator);
 }
 .pk-post > .pk-post-main > aside.pk-post-aside .pk-like-name:last-child::after { content: none; }
+.pk-post > .pk-post-main > aside.pk-post-aside .pk-like-name.me {
+  position: relative;
+}
+.pk-post > .pk-post-main > aside.pk-post-aside .pk-like-name.me::before {
+  position: absolute;
+  top: 2px;
+  left: -4px;
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--pk-text-highlight);
+  opacity: 0.15;
+  content: '';
+}
 .pk-post > .pk-post-main > aside.pk-post-aside .pk-like-more {
   color: var(--pk-text-secondary);
 }
@@ -380,6 +395,9 @@ html[lang^="en"] .pk-posts { --pk-post-fun-btn-lr-offset: 15px; }
   line-height: 24px;
   -webkit-user-select: text;
   user-select: text;
+}
+.pk-post > .pk-post-main > aside.pk-post-aside .pk-comment-container {
+  padding: 0;
 }
 .pk-post > .pk-post-main > aside.pk-post-aside .pk-comment-name {
   color: var(--pk-text-highlight);

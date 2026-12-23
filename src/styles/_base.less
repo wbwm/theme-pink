@@ -101,8 +101,11 @@ img { display: block; max-width: 100%; }
 }
 
 .pk-clear::after { display: block; clear: both; content: ''; }
-.pk-left { float: left; }
-.pk-right { float: right; }
+.pk-left { display: inline; float: left; }
+.pk-left-flex { display: inline-flex; float: left; }
+.pk-right { display: inline; float: right; }
+.pk-right-flex { display: inline-flex; float: right; }
+.pk-ovf-hide { overflow: hidden; }
 .pk-ellipsis { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .pk-selectable { -webkit-user-select: text; user-select: text; }
 .pk-imgblock { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }

@@ -1,10 +1,9 @@
-import { RawHtml, type ThemePageProps } from "@openrin/theme-sdk";
+import type { ThemePageProps } from "@openrin/theme-sdk";
 import { PinkCommentForm } from "../components/PinkCommentForm.tsx";
 import { PinkEntryLockCard } from "../components/PinkEntryLockCard.tsx";
 import { PinkPostCard } from "../components/PinkPostCard.tsx";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import { getPinkLabels } from "../labels.ts";
-import { escapeHtml } from "../lib/content.ts";
 import { formatChineseDateInTz, resolveSiteTimeZone } from "../lib/format-time.ts";
 import type { EntryPageSlots, EntryPageViewModel } from "../types.ts";
 
@@ -17,6 +16,7 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
   const hasMath = entry.renderedHtml.includes("data-rin-math=") || entry.renderedHtml.includes('class="katex');
 
   const contentHtml = entry.isProtected ? "" : entry.renderedHtml;
+  const commentAvatar = entry.author?.avatarUrl || site.siteAvatar || "";
 
   return (
     <BaseLayout
@@ -41,7 +41,7 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
           labels={labels}
           fold={false}
         />
-        <PinkCommentForm labels={labels} />
+        <PinkCommentForm labels={labels} avatar={commentAvatar} />
         {entry.isProtected ? (
           <div class="pk-simple-page">
             <PinkEntryLockCard
@@ -53,22 +53,6 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
           </div>
         ) : null}
         {slots.afterContent ? <div class="pk-simple-page">{slots.afterContent}</div> : null}
-        {model.comments && model.comments.length > 0 ? (
-          <section class="pk-simple-page pk-entry-comments">
-            <h2>
-              {labels.comment}（{model.comments.length}）
-            </h2>
-            {model.comments.map((c) => (
-              <div class="pk-comment-item" key={c.id}>
-                <span class="pk-comment-name">{c.authorName}</span>
-                <span class="pk-comment-date">{formatChineseDateInTz(c.createdAt, tz)}</span>
-                <div class="pk-comment-content">
-                  <RawHtml html={escapeHtml(c.content)} />
-                </div>
-              </div>
-            ))}
-          </section>
-        ) : null}
       </div>
       {hasCode ? (
         <div hidden data-rin-prose-enhance="" data-copy-label={labels.copyCode} data-copied-label={labels.copied} />

@@ -17,6 +17,7 @@ export function PinkBar({ labels, showBar, adminHref, friendsHref }: Props) {
           <li
             class="user pk-txt-hide"
             data-pk-dialog-trigger="user"
+            data-dialogsize="smalldialog"
             aria-label={labels.user}
             title={labels.user}
           >
@@ -46,6 +47,7 @@ export function PinkBar({ labels, showBar, adminHref, friendsHref }: Props) {
           <li
             class="hub pk-txt-hide"
             data-pk-dialog-trigger="hub"
+            data-dialogsize="normaldialog"
             aria-label={labels.hub}
             title={labels.hub}
           >
@@ -54,6 +56,7 @@ export function PinkBar({ labels, showBar, adminHref, friendsHref }: Props) {
           <li
             class="contacts pk-txt-hide"
             data-pk-dialog-trigger="contacts"
+            data-dialogsize="normaldialog"
             aria-label={labels.contacts}
             title={labels.contacts}
           >
@@ -63,49 +66,94 @@ export function PinkBar({ labels, showBar, adminHref, friendsHref }: Props) {
       </div>
 
       <div id="pk-dialog-wrapper" data-pk-dialog-wrapper="" data-current="">
-        <div id="pk-dialog" role="dialog" aria-modal="true">
+        <div id="pk-dialog" class="pk-dialog pk-smalldialog" role="dialog" aria-modal="true">
           <header id="pk-dialog-header">
-            <div class="pk-dialog-title" data-pk-dialog-title="" />
             <div
-              class="pk-dialog-btn pk-txt-hide"
+              class="pk-dialog-fs pk-txt-hide"
               data-pk-dialog-fullscreen=""
               data-open={labels.fullScreen}
               data-close={labels.exitFullScreen}
+              aria-label={labels.fullScreen}
+              title={labels.fullScreen}
             >
               {labels.fullScreen}
             </div>
-            <div class="pk-dialog-btn pk-txt-hide" data-pk-dialog-close="">
+            <div
+              class="pk-dialog-close pk-txt-hide"
+              data-pk-dialog-close=""
+              aria-label={labels.close}
+              title={labels.close}
+            >
               {labels.close}
             </div>
           </header>
           <section id="pk-dialog-frame" data-pk-dialog-frame="">
-            <div class="pk-dialog-item" data-pk-dialog-item="user">
-              <form action={adminHref} method="get">
-                <div class="pk-login-input">
-                  <label>{labels.loginName}</label>
-                  <input type="text" readonly value="" aria-label={labels.loginName} />
-                </div>
-                <div class="pk-login-input">
-                  <label>{labels.loginPass}</label>
-                  <input type="password" readonly value="" aria-label={labels.loginPass} />
-                </div>
-                <button class="pk-login-submit" type="submit">
-                  {labels.login}
-                </button>
-              </form>
-            </div>
-            <div class="pk-dialog-item" data-pk-dialog-item="hub">
-              <div class="pk-dialog-empty">{labels.loginToSeeMessages}</div>
-            </div>
-            <div class="pk-dialog-item" data-pk-dialog-item="contacts">
-              <div class="pk-contact-group">
-                <div class="pk-contact-title">{labels.contacts}</div>
-                <div class="pk-dialog-empty">
-                  <a href={friendsHref}>{labels.friendsTitle}</a>
-                </div>
+            <form
+              id="pk-item-login"
+              class="pk-bar-item"
+              data-pk-dialog-item="user"
+              action={adminHref}
+              method="get"
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+            >
+              <div class="pk-input">
+                <label for="pk-login-name">{labels.loginName}</label>
+                <input
+                  type="text"
+                  name="log"
+                  id="pk-login-name"
+                  spellcheck="false"
+                  maxlength="32"
+                  required
+                  value=""
+                />
               </div>
+              <div class="pk-input pk-clear">
+                <label for="pk-login-pass">{labels.loginPass}</label>
+                <input
+                  class="pk-left"
+                  type="password"
+                  name="pwd"
+                  id="pk-login-pass"
+                  spellcheck="false"
+                  maxlength="32"
+                  required
+                  value=""
+                />
+                <span
+                  class="pk-passeye pk-right pk-txt-hide"
+                  data-pk-pass-eye=""
+                  data-on={labels.hidePass}
+                  data-off={labels.showPass}
+                  aria-label={labels.showPass}
+                >
+                  {labels.showPass}
+                </span>
+              </div>
+              <div class="pk-submit pk-clear">
+                <input class="pk-right" type="submit" id="pk-login-submit" value={labels.login} />
+              </div>
+            </form>
+            <div id="pk-item-hub" class="pk-bar-item" data-pk-dialog-item="hub">
+              <div class="pk-hub-header">{labels.loginToSeeMessages}</div>
             </div>
+            <ol
+              id="pk-item-contacts"
+              class="pk-bar-item"
+              data-pk-dialog-item="contacts"
+              data-contacts-api="/api/v1/friends"
+              data-group-name={labels.contactsGroup}
+              data-count-template={labels.contactsCount}
+              data-loading={labels.loadingFriends}
+              data-empty={labels.noFriends}
+              data-friends-href={friendsHref}
+            >
+              <li class="pk-link-loading">{labels.loadingFriends}</li>
+            </ol>
           </section>
+          <footer id="pk-dialog-footer" class="pk-dialog-footer" data-pk-dialog-footer="" />
         </div>
       </div>
     </>

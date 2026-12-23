@@ -1,3 +1,5 @@
+import { STICKERS, STICKER_CDN, stickerChar } from "../lib/stickers.ts";
+
 /** Strip comments and collapse whitespace from static inline JS at module load. */
 function compactInlineJs(source: string): string {
   let out = "";
@@ -44,6 +46,8 @@ function compactInlineJs(source: string): string {
   return out;
 }
 
+const STICKER_CLIENT_DATA = JSON.stringify(STICKERS.map((s) => [s.file, s.shortcode, stickerChar(s.file)]));
+
 export const HEAD_PINK_SCRIPT = compactInlineJs(`(() => {
   var r = document.documentElement;
   r.classList.add("theme-pink", "pink-js");
@@ -63,6 +67,8 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
   var d = document, w = window, r = d.documentElement,
     on = (t, e, f, o) => t.addEventListener(e, f, o),
     K = "rin-theme-mode",
+    STICKER_DATA = ${STICKER_CLIENT_DATA},
+    STICKER_CDN = "${STICKER_CDN}",
     darkMq = w.matchMedia("(prefers-color-scheme: dark)"),
     readPref = () => { try { return localStorage.getItem(K) || "auto"; } catch { return "auto"; } },
     savePref = (p) => { try { localStorage.setItem(K, p); } catch {} },
@@ -78,6 +84,46 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
   apply(readPref());
   on(darkMq, "change", () => { if (readPref() === "auto") apply("auto"); });
 
+  // Helpers
+  var esc = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(new RegExp(String.fromCharCode(34), "g"), "&quot;")
+    .replace(new RegExp(String.fromCharCode(39), "g"), "&#39;");
+  var safeUrl = (u) => {
+    var s = typeof u === "string" ? u.trim() : "";
+    if (!s) return "";
+    if (s.indexOf("http://") === 0 || s.indexOf("https://") === 0) return s;
+    if (s.charAt(0) === "/" && s.charAt(1) !== "/") return s;
+    return "";
+  };
+  var decodeEntity = (s) => String(s == null ? "" : s)
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+  // Twemoji rendering for comment text (same image style as the reference site)
+  var emojiMap = {};
+  var emojiKeys = [];
+  STICKER_DATA.forEach((x) => {
+    var file = x[0], shortcode = x[1], ch = x[2];
+    if (!ch) return;
+    var item = { src: STICKER_CDN + file + ".svg", ch: ch };
+    if (!emojiMap[ch]) { emojiMap[ch] = item; emojiKeys.push(ch); }
+    if (shortcode && !emojiMap[shortcode]) { emojiMap[shortcode] = item; emojiKeys.push(shortcode); }
+  });
+  emojiKeys.sort((a, b) => b.length - a.length);
+  var emojiRe = null;
+  try { emojiRe = new RegExp(emojiKeys.join("|"), "g"); } catch (e) { emojiRe = null; }
+  var emojiHtml = (text) => {
+    var s = esc(text);
+    if (!emojiRe) return s;
+    return s.replace(emojiRe, (m) => {
+      var item = emojiMap[m];
+      if (!item) return m;
+      return '<img class="emoji" style="height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-.1em" src="' + item.src + '" loading="lazy" draggable="false" alt="' + m + '">';
+    });
+  };
+
+  // Top bar scroll background & floating buttons
   var bar = d.querySelector("#pk-bar"),
     banner = d.querySelector("#pk-banner"),
     misc = d.querySelector("#pk-misc");
@@ -89,38 +135,138 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
   on(w, "scroll", onScroll, { passive: true });
   onScroll();
 
-  // Dialogs
+  // Dialogs (login / hub / contacts) — reproduce the reference site's #bar-dialog
   var dialogWrap = d.querySelector("[data-pk-dialog-wrapper]"),
-    dialogFrame = d.querySelector("[data-pk-dialog-frame]"),
-    dialogTitle = d.querySelector("[data-pk-dialog-title]"),
+    dialog = d.querySelector("#pk-dialog"),
+    dialogFooter = d.querySelector("[data-pk-dialog-footer]"),
     dialogFullBtn = d.querySelector("[data-pk-dialog-fullscreen]"),
-    dialogCloseBtn = d.querySelector("[data-pk-dialog-close]");
-  var openDialog = (name) => {
+    dialogCloseBtn = d.querySelector("[data-pk-dialog-close]"),
+    contactsEl = d.querySelector("#pk-item-contacts"),
+    contactsLoaded = false,
+    contactsLoading = false,
+    contactsTotal = 0;
+
+  var renderContacts = (items) => {
+    if (!contactsEl) return;
+    var groupName = contactsEl.getAttribute("data-group-name") || "好朋友",
+      countTpl = contactsEl.getAttribute("data-count-template") || "{count}",
+      emptyText = contactsEl.getAttribute("data-empty") || "暂无朋友",
+      friendsHref = contactsEl.getAttribute("data-friends-href") || "/friends",
+      valid = [];
+    (items || []).forEach((f) => {
+      if (!f || !f.name) return;
+      var url = safeUrl(f.siteUrl);
+      if (!url) return;
+      valid.push({ name: String(f.name), desc: f.description ? String(f.description) : "", url: url, avatar: safeUrl(f.avatarUrl) });
+    });
+    contactsTotal = valid.length;
+    if (!valid.length) {
+      contactsEl.innerHTML = '<li class="pk-link-empty"><a href="' + esc(friendsHref) + '">' + esc(emptyText) + '</a></li>';
+      if (dialogFooter) dialogFooter.textContent = "";
+      return;
+    }
+    var html = '<li class="pk-link-category open"><div class="pk-link-category-title"><em class="pk-link-category-name pk-left pk-ellipsis">' + esc(groupName) + '</em><i class="pk-link-category-btn pk-right pk-txt-hide">收起或展开</i></div><ul class="pk-link-category-list">';
+    valid.forEach((f) => {
+      html += '<li class="pk-link-item">' +
+        (f.avatar ? '<img class="pk-link-img" src="' + esc(f.avatar) + '" loading="lazy" draggable="false" alt="">' : '<i class="pk-link-noimg"></i>') +
+        '<a class="pk-link-title pk-ellipsis" rel="nofollow noopener noreferrer" href="' + esc(f.url) + '" target="_blank">' + esc(f.name) + '</a>' +
+        '<span class="pk-link-description pk-ellipsis">' + esc(f.desc) + '</span></li>';
+    });
+    html += '</ul></li>';
+    contactsEl.innerHTML = html;
+    contactsEl.querySelectorAll("img.pk-link-img").forEach((img) => {
+      on(img, "error", () => {
+        var i = d.createElement("i");
+        i.className = "pk-link-noimg";
+        if (img.parentNode) img.parentNode.replaceChild(i, img);
+      });
+    });
+    if (dialogFooter) dialogFooter.textContent = countTpl.replace("{count}", String(valid.length));
+  };
+  var loadContacts = () => {
+    if (!contactsEl) return;
+    if (contactsLoaded) {
+      var countTpl = contactsEl.getAttribute("data-count-template") || "{count}";
+      if (dialogFooter && contactsTotal > 0) dialogFooter.textContent = countTpl.replace("{count}", String(contactsTotal));
+      return;
+    }
+    if (contactsLoading) return;
+    contactsLoading = true;
+    var api = contactsEl.getAttribute("data-contacts-api") || "/api/v1/friends";
+    fetch(api)
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        contactsLoaded = true;
+        contactsLoading = false;
+        renderContacts(data && Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        contactsLoading = false;
+        if (contactsEl) contactsEl.innerHTML = '<li class="pk-link-empty"><a href="' + esc(contactsEl.getAttribute("data-friends-href") || "/friends") + '">' + esc(contactsEl.getAttribute("data-empty") || "暂无朋友") + '</a></li>';
+      });
+  };
+
+  var openDialog = (name, size) => {
     if (!dialogWrap) return;
     dialogWrap.classList.add("pk-open");
     dialogWrap.setAttribute("data-current", name);
-    dialogFrame && dialogFrame.querySelectorAll("[data-pk-dialog-item]").forEach((el) => {
-      el.classList.toggle("pk-active", el.getAttribute("data-pk-dialog-item") === name);
-    });
-    if (dialogTitle) {
-      var t = d.querySelector("[data-pk-dialog-trigger='" + name + "']");
-      dialogTitle.textContent = t ? (t.getAttribute("aria-label") || t.textContent.trim()) : "";
+    if (dialog) {
+      dialog.classList.toggle("pk-smalldialog", size !== "normaldialog");
+      dialog.classList.toggle("pk-normaldialog", size === "normaldialog");
+      dialog.classList.remove("pk-fullscreen");
     }
+    if (dialogFullBtn) {
+      dialogFullBtn.classList.remove("pk-fs");
+      dialogFullBtn.setAttribute("aria-label", dialogFullBtn.getAttribute("data-open") || "全屏显示");
+    }
+    if (dialogFooter) dialogFooter.textContent = "";
+    if (name === "contacts") loadContacts();
   };
   var closeDialog = () => {
     if (!dialogWrap) return;
-    dialogWrap.classList.remove("pk-open", "pk-fullscreen");
+    dialogWrap.classList.remove("pk-open");
     dialogWrap.setAttribute("data-current", "");
+    if (dialog) dialog.classList.remove("pk-fullscreen");
+    if (dialogFullBtn) dialogFullBtn.classList.remove("pk-fs");
   };
   d.querySelectorAll("[data-pk-dialog-trigger]").forEach((el) => {
-    on(el, "click", () => openDialog(el.getAttribute("data-pk-dialog-trigger")));
+    on(el, "click", (e) => {
+      e.stopPropagation();
+      openDialog(el.getAttribute("data-pk-dialog-trigger") || "user", el.getAttribute("data-dialogsize") || "smalldialog");
+    });
   });
-  if (dialogCloseBtn) on(dialogCloseBtn, "click", closeDialog);
-  if (dialogFullBtn) on(dialogFullBtn, "click", () => {
-    dialogWrap && dialogWrap.classList.toggle("pk-fullscreen");
-    if (dialogFullBtn) dialogFullBtn.textContent = dialogWrap && dialogWrap.classList.contains("pk-fullscreen") ? (dialogFullBtn.dataset.close || "关闭全屏") : (dialogFullBtn.dataset.open || "全屏显示");
-  });
+  if (dialogCloseBtn) on(dialogCloseBtn, "click", (e) => { e.stopPropagation(); closeDialog(); });
   if (dialogWrap) on(dialogWrap, "click", (e) => { if (e.target === dialogWrap) closeDialog(); });
+  if (dialogFullBtn) on(dialogFullBtn, "click", (e) => {
+    e.stopPropagation();
+    if (!dialog) return;
+    var fs = dialog.classList.toggle("pk-fullscreen");
+    dialogFullBtn.classList.toggle("pk-fs", fs);
+    dialogFullBtn.setAttribute("aria-label", fs ? (dialogFullBtn.getAttribute("data-close") || "关闭全屏") : (dialogFullBtn.getAttribute("data-open") || "全屏显示"));
+  });
+
+  // Login form: style is faithful; submitting goes to Rin's admin entry (never leaks credentials in URL)
+  var loginForm = d.querySelector("#pk-item-login"),
+    passInput = d.querySelector("#pk-login-pass"),
+    passEye = d.querySelector("[data-pk-pass-eye]");
+  if (passEye && passInput) on(passEye, "click", (e) => {
+    e.stopPropagation();
+    var show = passInput.getAttribute("type") === "password";
+    passInput.setAttribute("type", show ? "text" : "password");
+    passEye.classList.toggle("pk-off", show);
+    passEye.setAttribute("aria-label", show ? (passEye.getAttribute("data-on") || "隐藏密码") : (passEye.getAttribute("data-off") || "显示密码"));
+  });
+  if (loginForm) on(loginForm, "submit", (e) => {
+    e.preventDefault();
+    w.location.href = loginForm.getAttribute("action") || "/admin/";
+  });
+  if (contactsEl) on(contactsEl, "click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest(".pk-link-category-title")) {
+      var cat = e.target.closest(".pk-link-category");
+      if (cat) cat.classList.toggle("open");
+    }
+  });
 
   // BGM indicator & Surprise me
   var bgm = d.querySelector("#pk-bgm"),
@@ -141,7 +287,7 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
   });
   var luck = d.querySelector("[data-pk-luck]");
   if (luck) on(luck, "click", () => {
-    var links = [...d.querySelectorAll(".pk-post-header .pk-post-title[data-href]")].map((x) => x.getAttribute("data-href")).filter(Boolean);
+    var links = [...d.querySelectorAll("#pk-posts > article.pk-post[data-url]")].map((x) => x.getAttribute("data-url")).filter(Boolean);
     if (links.length) w.location.href = links[Math.floor(Math.random() * links.length)];
   });
 
@@ -180,11 +326,34 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     btn.classList.toggle("liked", isLiked);
     btn.textContent = isLiked ? (btn.dataset.likedtext || "取消") : (btn.dataset.liketext || "赞");
   };
-  var renderAside = (art, names, isLiked) => {
+
+  // Comment form refs (declared early so syncAside can see it)
+  var cmtForm = d.querySelector("#pk-comment-form"),
+    cmtTa = cmtForm && cmtForm.querySelector("textarea[name=comment]"),
+    cmtMirror = cmtForm && cmtForm.querySelector("[data-pk-comment-mirror]"),
+    cmtInputWrap = cmtForm && cmtForm.querySelector(".infoarea > .input"),
+    cmtToggle = cmtForm && cmtForm.querySelector("[data-pk-comment-toggle]"),
+    cmtStickerArea = cmtForm && cmtForm.querySelector("[data-pk-sticker-area]"),
+    cmtStickerBtn = cmtForm && cmtForm.querySelector("[data-pk-sticker-toggle]"),
+    cmtStickerList = cmtForm && cmtForm.querySelector("[data-pk-sticker-list]"),
+    activePost = null, activeEntryId = "";
+
+  var syncAside = (art) => {
+    if (!art) return;
     var aside = art.querySelector(".pk-post-aside"),
-      likeArea = aside && aside.querySelector(".pk-post-like"),
-      list = likeArea && likeArea.querySelector("ul");
-    if (!aside || !likeArea || !list) return;
+      likeArea = art.querySelector(".pk-post-like"),
+      cmtBox = art.querySelector(".pk-post-comment");
+    if (!aside) return;
+    var hasLikes = !!(likeArea && likeArea.classList.contains("pk-show")),
+      hasComments = !!art.querySelector(".pk-comment-itemslist .pk-comment-container"),
+      formOpen = !!(cmtForm && cmtForm.classList.contains("pk-show") && activePost === art);
+    if (cmtBox) cmtBox.classList.toggle("pk-show", hasComments || formOpen);
+    aside.classList.toggle("pk-show", hasLikes || hasComments || formOpen);
+  };
+  var renderAside = (art, names, isLiked) => {
+    var likeArea = art.querySelector(".pk-post-like"),
+      list = likeArea && likeArea.querySelector(".pk-like-userslist");
+    if (!likeArea || !list) return;
     var all = names.slice();
     if (isLiked && all.indexOf("我") < 0) all.unshift("我");
     if (!isLiked) all = all.filter((n) => n !== "我");
@@ -196,12 +365,8 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
       li.textContent = n;
       list.appendChild(li);
     });
-    var hasComments = (art.querySelector(".pk-comment-itemslist") || {}).children && art.querySelector(".pk-comment-itemslist").children.length > 0;
-    var show = all.length > 0 || hasComments;
-    aside.classList.toggle("pk-show", show);
     likeArea.classList.toggle("pk-show", all.length > 0);
-    var cmt = art.querySelector(".pk-post-comment");
-    if (cmt) cmt.classList.toggle("pk-show", Boolean(hasComments));
+    syncAside(art);
   };
   var toggleLike = (art, id, baseNames, btn) => {
     var next = liked.indexOf(id) < 0;
@@ -212,15 +377,6 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     closeFunBoxes(null);
   };
 
-  // Global comment form
-  var cmtForm = d.querySelector("#pk-comment-form"),
-    cmtTa = cmtForm && cmtForm.querySelector("textarea[name=comment]"),
-    cmtMirror = cmtForm && cmtForm.querySelector("[data-pk-comment-mirror]"),
-    cmtInputWrap = cmtForm && cmtForm.querySelector(".infoarea > .input"),
-    cmtToggle = cmtForm && cmtForm.querySelector("[data-pk-comment-toggle]"),
-    cmtStickerArea = cmtForm && cmtForm.querySelector("[data-pk-sticker-area]"),
-    cmtStickerBtn = cmtForm && cmtForm.querySelector("[data-pk-sticker-toggle]"),
-    activePost = null, activeEntryId = "";
   var resizeComment = () => {
     if (!cmtTa || !cmtMirror) return;
     cmtMirror.textContent = (cmtTa.value || cmtTa.placeholder || "") + " ";
@@ -233,22 +389,35 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     on(cmtForm, "focusout", (e) => {
       if (!cmtForm.contains(e.relatedTarget)) cmtForm.classList.remove("pk-focusholder");
     });
-    if (cmtToggle && cmtInputWrap) on(cmtToggle, "click", () => {
+    if (cmtToggle && cmtInputWrap) on(cmtToggle, "click", (e) => {
+      e.preventDefault();
       var summary = cmtInputWrap.classList.toggle("pk-summary");
-      cmtToggle.textContent = summary ? "展开" : "收起";
+      cmtToggle.textContent = summary ? (cmtForm.getAttribute("data-edit-label") || "编辑") : (cmtForm.getAttribute("data-collapse-label") || "收起");
     });
-    if (cmtStickerBtn && cmtStickerArea) on(cmtStickerBtn, "click", () => {
+    if (cmtStickerBtn && cmtStickerArea) on(cmtStickerBtn, "click", (e) => {
+      e.preventDefault();
       cmtStickerArea.classList.toggle("pk-show");
     });
-    if (cmtStickerArea) on(cmtStickerArea, "click", (e) => {
+    if (cmtStickerList) on(cmtStickerList, "click", (e) => {
       if (!(e.target instanceof Element)) return;
-      var st = e.target.closest("[data-pk-sticker]");
+      if (e.target.closest("[data-pk-sticker-more]")) {
+        cmtStickerList.classList.toggle("open");
+        return;
+      }
+      var st = e.target.closest(".sticker-img");
       if (!st || !cmtTa) return;
-      var emoji = st.getAttribute("data-pk-sticker") || "",
-        start = cmtTa.selectionStart || cmtTa.value.length,
-        end = cmtTa.selectionEnd || start;
-      cmtTa.value = cmtTa.value.slice(0, start) + emoji + cmtTa.value.slice(end);
-      cmtTa.selectionStart = cmtTa.selectionEnd = start + emoji.length;
+      var ch = st.getAttribute("data-char") || "";
+      if (!ch) {
+        var file = st.getAttribute("data-file") || "";
+        if (file) {
+          try { ch = String.fromCodePoint.apply(null, file.split("-").map((h) => parseInt(h, 16))); } catch (err) { ch = ""; }
+        }
+      }
+      if (!ch) return;
+      var start = cmtTa.selectionStart, end = cmtTa.selectionEnd;
+      if (typeof start !== "number") { start = cmtTa.value.length; end = start; }
+      cmtTa.value = cmtTa.value.slice(0, start) + ch + cmtTa.value.slice(end);
+      cmtTa.selectionStart = cmtTa.selectionEnd = start + ch.length;
       resizeComment();
       cmtTa.focus();
     });
@@ -286,39 +455,22 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
       var submitInput = cmtForm.querySelector("input[type=submit]"),
         oldVal = submitInput ? submitInput.value : "";
       if (submitInput) { submitInput.value = "..."; submitInput.disabled = true; }
+      var targetPost = activePost;
       fetch("/api/v1/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       }).then((res) => res.ok ? res.json() : null).then((data) => {
         if (!data || !data.comment) throw new Error("fail");
-        var c = data.comment,
-          ul = activePost.querySelector(".pk-comment-itemslist"),
-          li = d.createElement("li"),
-          row = d.createElement("div"),
-          nm = d.createElement("span"),
-          tx = d.createElement("span"),
-          dt = d.createElement("span");
-        li.className = "pk-comment-container";
-        row.className = "pk-comment-item";
-        nm.className = "pk-comment-name";
-        nm.textContent = c.authorName || guest.author;
-        tx.className = "pk-comment-text";
-        tx.setAttribute("data-separator", ":");
-        tx.textContent = c.content || val;
-        dt.className = "pk-comment-date";
-        dt.textContent = (c.createdAt || "").slice(0, 10);
-        row.appendChild(nm); row.appendChild(tx); row.appendChild(dt);
-        li.appendChild(row);
-        if (ul) ul.appendChild(li);
-        var aside = activePost.querySelector(".pk-post-aside");
-        if (aside) aside.classList.add("pk-show");
-        var box = activePost.querySelector(".pk-post-comment");
-        if (box) box.classList.add("pk-show");
+        var c = data.comment;
+        appendComment(targetPost, c.authorName || guest.author, c.content || val);
         cmtTa.value = "";
         resizeComment();
         cmtForm.classList.remove("pk-show", "pk-focusholder");
         if (cmtStickerArea) cmtStickerArea.classList.remove("pk-show");
+        if (cmtStickerList) cmtStickerList.classList.remove("open");
+        if (activePost === targetPost) activePost = null;
+        syncAside(targetPost);
       }).catch(() => {
         cmtTa.placeholder = "发送失败，请稍后重试";
         setTimeout(() => { cmtTa.placeholder = "评论"; }, 2500);
@@ -327,22 +479,55 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
       });
     });
   }
+
+  var appendComment = (art, name, content) => {
+    if (!art) return;
+    var ul = art.querySelector(".pk-comment-itemslist");
+    if (!ul) return;
+    var li = d.createElement("li");
+    li.className = "pk-comment-container";
+    var row = d.createElement("div");
+    row.className = "pk-comment-item";
+    var nm = d.createElement("span");
+    nm.className = "pk-comment-name pk-selectable";
+    nm.textContent = name || "访客";
+    var tx = d.createElement("span");
+    tx.className = "pk-comment-text pk-selectable";
+    tx.setAttribute("data-separator", ":");
+    tx.innerHTML = emojiHtml(content || "");
+    row.appendChild(nm);
+    row.appendChild(tx);
+    li.appendChild(row);
+    ul.appendChild(li);
+  };
+
   var openCommentForm = (art) => {
     if (!cmtForm) return;
     if (cmtForm.classList.contains("pk-show") && activePost === art) {
-      cmtForm.classList.remove("pk-show");
+      cmtForm.classList.remove("pk-show", "pk-focusholder");
+      if (cmtStickerArea) cmtStickerArea.classList.remove("pk-show");
+      var oldPost = activePost;
+      activePost = null;
+      syncAside(oldPost);
       return;
     }
+    var prevPost = activePost;
     activePost = art;
     activeEntryId = art.getAttribute("data-pk-entry-id") || "";
-    var main = art.querySelector(".pk-post-main");
-    if (main) main.insertBefore(cmtForm, main.querySelector(".pk-post-aside"));
+    var ul = art.querySelector(".pk-comment-itemslist");
+    if (ul) ul.insertBefore(cmtForm, ul.firstChild);
+    else {
+      var main = art.querySelector(".pk-post-main");
+      if (main) main.appendChild(cmtForm);
+    }
     cmtForm.classList.add("pk-show");
+    syncAside(art);
+    if (prevPost && prevPost !== art) syncAside(prevPost);
     resizeComment();
     if (cmtTa) cmtTa.focus();
   };
 
-  // Initial like state for server-rendered cards
+  // Initial like state + comment loading for server-rendered cards
   d.querySelectorAll(".pk-post[data-pk-post-id]").forEach((art) => {
     var id = art.getAttribute("data-pk-post-id"),
       likeBtn = art.querySelector(".pk-fun-btn.like"),
@@ -356,41 +541,17 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     }
     if (cmtBtn) on(cmtBtn, "click", () => { closeFunBoxes(null); openCommentForm(art); });
     if (isLiked) renderAside(art, baseNames, true);
-  });
-
-  // Load comments for entry cards
-  d.querySelectorAll(".pk-post[data-pk-entry-id]").forEach((art) => {
-    var id = art.getAttribute("data-pk-entry-id"),
-      ul = art.querySelector(".pk-comment-itemslist");
-    if (!id || !ul) return;
-    fetch("/api/v1/comments?entryId=" + encodeURIComponent(id))
-      .then((res) => res.ok ? res.json() : null)
-      .then((data) => {
-        var items = data && data.items;
-        if (!Array.isArray(items) || !items.length) return;
-        items.forEach((c) => {
-          var li = d.createElement("li"),
-            row = d.createElement("div"),
-            nm = d.createElement("span"),
-            tx = d.createElement("span"),
-            dt = d.createElement("span");
-          li.className = "pk-comment-container";
-          row.className = "pk-comment-item";
-          nm.className = "pk-comment-name";
-          nm.textContent = c.authorName || "访客";
-          tx.className = "pk-comment-text";
-          tx.setAttribute("data-separator", ":");
-          tx.textContent = c.content || "";
-          dt.className = "pk-comment-date";
-          dt.textContent = (c.createdAt || "").slice(0, 10);
-          row.appendChild(nm); row.appendChild(tx); row.appendChild(dt);
-          li.appendChild(row); ul.appendChild(li);
-        });
-        var aside = art.querySelector(".pk-post-aside");
-        if (aside) aside.classList.add("pk-show");
-        var box = art.querySelector(".pk-post-comment");
-        if (box) box.classList.add("pk-show");
-      }).catch(() => {});
+    var eid = art.getAttribute("data-pk-entry-id");
+    if (eid) {
+      fetch("/api/v1/comments?entryId=" + encodeURIComponent(eid))
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          var items = data && data.items;
+          if (!Array.isArray(items) || !items.length) return;
+          items.forEach((c) => appendComment(art, c.authorName || "访客", c.content || ""));
+          syncAside(art);
+        }).catch(() => {});
+    }
   });
 
   // Merge moments into the home feed, sorted by date desc
@@ -405,14 +566,15 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
         var name = feed.getAttribute("data-pk-author") || "我",
           avatar = feed.getAttribute("data-pk-avatar") || "",
           isZh = (r.lang || "").indexOf("zh") === 0;
+        var navEl = d.querySelector("#pk-navigation");
         items.forEach((m) => {
           var art = d.createElement("article");
-          art.className = "pk-post";
+          art.className = "pk-post pk-clear";
           art.setAttribute("data-pk-post-id", "m" + m.id);
           art.setAttribute("data-date", m.createdAt || "");
           var av = d.createElement("div"); av.className = "pk-post-avatar";
-          var mAvatar = m.authorAvatar || avatar;
-          if (mAvatar) { var ai = d.createElement("img"); ai.src = mAvatar; ai.alt = m.authorName || name; av.appendChild(ai); }
+          var mAvatar = safeUrl(m.authorAvatar || "") || avatar;
+          if (mAvatar) { var ai = d.createElement("img"); ai.src = mAvatar; ai.alt = m.authorName || name; ai.loading = "lazy"; av.appendChild(ai); }
           else { var af = d.createElement("div"); af.className = "pk-avatar-fallback"; av.appendChild(af); }
           var main = d.createElement("div"); main.className = "pk-post-main";
           var head = d.createElement("header"); head.className = "pk-post-header";
@@ -423,7 +585,7 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           var foot = d.createElement("footer"); foot.className = "pk-post-footer";
           var info = d.createElement("div"); info.className = "pk-post-info";
           var dt = m.createdAt ? new Date(m.createdAt) : null;
-          info.textContent = dt && !isNaN(dt.getTime()) ? dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日" : "";
+          info.textContent = dt && !isNaN(dt.getTime()) ? (isZh ? dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日" : dt.toISOString().slice(0, 10)) : "";
           var fun = d.createElement("div"); fun.className = "pk-post-fun";
           var ico = d.createElement("div"); ico.className = "pk-fun-ico pk-txt-hide"; ico.setAttribute("data-pk-fun-ico", ""); ico.textContent = "互动";
           var box = d.createElement("div"); box.className = "pk-fun-box";
@@ -435,7 +597,7 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           var la = d.createElement("div"); la.className = "pk-fun-area pk-post-like";
           var ul = d.createElement("ul"); ul.className = "pk-like-userslist";
           la.appendChild(ul); aside.appendChild(la);
-          var ca = d.createElement("div"); ca.className = "pk-fun-area pk-post-comment pk-show";
+          var ca = d.createElement("div"); ca.className = "pk-fun-area pk-post-comment";
           var cul = d.createElement("ul"); cul.className = "pk-comment-itemslist";
           ca.appendChild(cul); aside.appendChild(ca);
           main.appendChild(head); main.appendChild(sec); main.appendChild(foot); main.appendChild(aside);
@@ -451,16 +613,15 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
             closeFunBoxes(show ? art : null);
             art.classList.toggle("pk-funboxshow", show);
           });
-          feed.insertBefore(art, d.querySelector("#pk-navigation"));
+          if (navEl) feed.insertBefore(art, navEl); else feed.appendChild(art);
         });
-        // Sort articles (skip first sticky card) by data-date desc
+        // Sort articles (skip sticky cards) by data-date desc
         var arts = [...feed.querySelectorAll("article.pk-post")],
           sticky = arts.filter((a) => a.querySelector(".pk-post-status.sticky")),
           rest = arts.filter((a) => a.querySelector(".pk-post-status.sticky") === null);
         rest.sort((a, b) => (b.getAttribute("data-date") || "").localeCompare(a.getAttribute("data-date") || ""));
-        var nav = d.querySelector("#pk-navigation");
-        rest.forEach((a) => feed.insertBefore(a, nav));
-        sticky.forEach((a) => feed.insertBefore(a, rest[0] || nav));
+        rest.forEach((a) => { if (navEl) feed.insertBefore(a, navEl); else feed.appendChild(a); });
+        sticky.forEach((a) => { if (rest[0]) feed.insertBefore(a, rest[0]); else if (navEl) feed.insertBefore(a, navEl); else feed.appendChild(a); });
         // Fold long moments
         feed.querySelectorAll(".pk-post-content").forEach((sec) => {
           if (sec.textContent.length > 180 && !sec.querySelector(".pk-more-area")) {
@@ -517,7 +678,16 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     else if (e.target.closest("[data-pk-viewer-next]")) { gIndex = (gIndex + 1) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
   });
   on(d, "keydown", (e) => {
-    if (e.key === "Escape") { closeViewer(); closeDialog(); closeFunBoxes(null); if (cmtForm) cmtForm.classList.remove("pk-show"); }
+    if (e.key === "Escape") {
+      closeViewer();
+      closeDialog();
+      closeFunBoxes(null);
+      if (cmtForm && cmtForm.classList.contains("pk-show")) {
+        cmtForm.classList.remove("pk-show", "pk-focusholder");
+        if (cmtStickerArea) cmtStickerArea.classList.remove("pk-show");
+        var p = activePost; activePost = null; syncAside(p);
+      }
+    }
     if (viewer && viewer.classList.contains("pk-show")) {
       if (e.key === "ArrowLeft") { gIndex = (gIndex - 1 + gallery.length) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
       if (e.key === "ArrowRight") { gIndex = (gIndex + 1) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }

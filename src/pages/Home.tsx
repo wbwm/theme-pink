@@ -18,6 +18,7 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const author = entries[0]?.author?.displayName || site.siteName;
   const authorAvatar = entries[0]?.author?.avatarUrl || "";
+  const commentAvatar = authorAvatar || site.siteAvatar || "";
 
   return (
     <BaseLayout site={site} render={render} description={site.siteDescription}>
@@ -59,7 +60,7 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
             );
           })
         )}
-        <PinkCommentForm labels={labels} />
+        <PinkCommentForm labels={labels} avatar={commentAvatar} />
         <PinkPagination
           page={page}
           totalPages={totalPages}

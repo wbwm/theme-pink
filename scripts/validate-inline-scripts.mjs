@@ -60,7 +60,9 @@ function grab(name) {
 }
 
 for (const name of ["HEAD_PINK_SCRIPT", "BODY_PINK_SCRIPT"]) {
-  const code = grab(name);
+  const code = grab(name)
+    .split("${STICKER_CLIENT_DATA}").join("[]")
+    .split("${STICKER_CDN}").join("");
   try {
     new Function(code);
     console.log(name, "OK", code.length, "chars");

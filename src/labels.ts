@@ -57,6 +57,15 @@ export interface PinkLabels {
   copyCode: string;
   protectedTitle: string;
   protectedDesc: string;
+  edit: string;
+  collapse: string;
+  contactsGroup: string;
+  contactsCount: string;
+  loadingFriends: string;
+  noFriends: string;
+  applyAvatar: string;
+  stickerCredit: string;
+  moreStickers: string;
 }
 
 const zhCN: PinkLabels = {
@@ -116,6 +125,15 @@ const zhCN: PinkLabels = {
   copyCode: "复制代码",
   protectedTitle: "内容已加密",
   protectedDesc: "请输入密码后查看完整内容。",
+  edit: "编辑",
+  collapse: "收起",
+  contactsGroup: "好朋友",
+  contactsCount: "{count}个朋友及联系人",
+  loadingFriends: "加载中…",
+  noFriends: "暂无朋友",
+  applyAvatar: "申请头像",
+  stickerCredit: "表情包来自",
+  moreStickers: "收起或展开",
 };
 
 const zhTW: PinkLabels = {
@@ -170,6 +188,15 @@ const zhTW: PinkLabels = {
   emptyFeed: "還沒有內容",
   commentPlaceholder: "留言",
   sendComment: "傳送",
+  edit: "編輯",
+  collapse: "收起",
+  contactsGroup: "好朋友",
+  contactsCount: "{count}個朋友及聯絡人",
+  loadingFriends: "載入中…",
+  noFriends: "暫無朋友",
+  applyAvatar: "申請頭像",
+  stickerCredit: "表情包來自",
+  moreStickers: "收起或展開",
 };
 
 const en: PinkLabels = {
@@ -229,6 +256,15 @@ const en: PinkLabels = {
   copyCode: "Copy code",
   protectedTitle: "Protected content",
   protectedDesc: "Enter the password to view this content.",
+  edit: "Edit",
+  collapse: "Collapse",
+  contactsGroup: "Friends",
+  contactsCount: "{count} friends & contacts",
+  loadingFriends: "Loading…",
+  noFriends: "No friends yet",
+  applyAvatar: "Get avatar",
+  stickerCredit: "Stickers from",
+  moreStickers: "Show more or less",
 };
 
 const ja: PinkLabels = {

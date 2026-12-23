@@ -40,7 +40,14 @@
   margin-top: 12px;
   overflow: hidden;
 }
-#pk-banner-info > .pk-name > strong {
+#pk-banner-info > .pk-name > a.pk-name-link {
+  display: block;
+  width: 100%;
+  height: var(--pk-line-height-grande);
+  color: inherit;
+  text-decoration: none;
+}
+#pk-banner-info > .pk-name > a.pk-name-link > strong {
   display: inline-block;
   float: right;
   width: fit-content;
@@ -52,12 +59,12 @@
   line-height: var(--pk-line-height-grande);
   text-align: right;
 }
-#pk-banner-info > .pk-name > strong:hover {
+#pk-banner-info > .pk-name > a.pk-name-link:hover > strong, #pk-banner-info > .pk-name > a.pk-name-link:focus-visible > strong {
   background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 4"%3E%3Cpath d="M0 3.5c5 0 5-3 10-3s5 3 10 3 5-3 10-3 5 3 10 3" fill="none" stroke="rgba(255, 255, 255, 0.9)" /%3E%3C/svg%3E') 0 100% repeat-x;
   background-size: 20px auto;
   animation: pk-wave 1s infinite linear;
 }
-#pk-banner-info > .pk-name > strong.en {
+#pk-banner-info > .pk-name > a.pk-name-link > strong.en {
   font-family: var(--pk-font-rounded);
   font-weight: bold;
   letter-spacing: 0;
