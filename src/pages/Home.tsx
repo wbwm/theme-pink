@@ -68,6 +68,7 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
           basePath="/"
           locale={site.locale}
           defaultLocale={site.defaultLocale}
+          autoload
         />
       </div>
     </BaseLayout>

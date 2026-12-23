@@ -68,3 +68,41 @@ export function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
+/**
+ * Remove Rin's built-in comments widget from the afterContent slot.
+ * This theme renders comments inside each post card (like the reference site),
+ * so keeping the built-in block would show the same comments twice.
+ */
+export function stripCommentsWidget(html: string): string {
+  if (!html || html.indexOf("rin-comments-wrap") < 0) return html;
+  const opener = /<div\b[^>]*class="[^"]*\brin-comments-wrap\b[^"]*"[^>]*>/i;
+  let out = html;
+  let search = 0;
+  for (;;) {
+    const rest = out.slice(search);
+    const openMatch = opener.exec(rest);
+    if (!openMatch) break;
+    const start = search + openMatch.index;
+    const tagRe = /<\/?div\b[^>]*>/gi;
+    tagRe.lastIndex = start;
+    let depth = 0;
+    let end = -1;
+    let m: RegExpExecArray | null;
+    while ((m = tagRe.exec(out)) !== null) {
+      if (m[0].charAt(1) === "/") {
+        depth--;
+        if (depth === 0) {
+          end = tagRe.lastIndex;
+          break;
+        }
+      } else {
+        depth++;
+      }
+    }
+    if (end < 0) break;
+    out = out.slice(0, start) + out.slice(end);
+    search = start;
+  }
+  return out;
+}

@@ -30,7 +30,7 @@ export interface PinkLabels {
   toTop: string;
   prevPage: string;
   nextPage: string;
-  autoLoad: string;
+  loadMore: string;
   loading: string;
   loadFailed: string;
   retry: string;
@@ -98,7 +98,7 @@ const zhCN: PinkLabels = {
   toTop: "回到顶部",
   prevPage: "上一页",
   nextPage: "下一页",
-  autoLoad: "自动加载",
+  loadMore: "加载更多",
   loading: "正在加载‥",
   loadFailed: "加载失败，请稍后重试",
   retry: "重试",
@@ -165,7 +165,7 @@ const zhTW: PinkLabels = {
   toTop: "回到頂部",
   prevPage: "上一頁",
   nextPage: "下一頁",
-  autoLoad: "自動載入",
+  loadMore: "載入更多",
   loading: "正在載入‥",
   loadFailed: "載入失敗，請稍後重試",
   retry: "重試",
@@ -229,7 +229,7 @@ const en: PinkLabels = {
   toTop: "Back to top",
   prevPage: "Previous",
   nextPage: "Next",
-  autoLoad: "Auto load",
+  loadMore: "Load more",
   loading: "Loading…",
   loadFailed: "Failed to load, please try again",
   retry: "Retry",
@@ -298,7 +298,7 @@ const ja: PinkLabels = {
   toTop: "トップへ",
   prevPage: "前へ",
   nextPage: "次へ",
-  autoLoad: "自動読み込み",
+  loadMore: "もっと読み込む",
   loading: "読み込み中…",
   loadFailed: "読み込みに失敗しました",
   retry: "再試行",

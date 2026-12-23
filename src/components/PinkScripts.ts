@@ -532,8 +532,10 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     if (cmtTa) cmtTa.focus();
   };
 
-  // Initial like state + comment loading for server-rendered cards
-  d.querySelectorAll(".pk-post[data-pk-post-id]").forEach((art) => {
+  // Like state + comment loading for server-rendered (or auto-loaded) cards
+  var initPost = (art) => {
+    if (!art || art.getAttribute("data-pk-inited")) return;
+    art.setAttribute("data-pk-inited", "1");
     var id = art.getAttribute("data-pk-post-id"),
       likeBtn = art.querySelector(".pk-fun-btn.like"),
       cmtBtn = art.querySelector(".pk-fun-btn.comment"),
@@ -557,7 +559,8 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           syncAside(art);
         }).catch(() => {});
     }
-  });
+  };
+  d.querySelectorAll(".pk-post[data-pk-post-id]").forEach(initPost);
 
   // Merge moments into the home feed, sorted by date desc
   var feed = d.querySelector("#pk-posts"),
@@ -650,6 +653,79 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           }
         });
       }).catch(() => {});
+  }
+
+  // Bottom auto-load (reference site's #autoload): click or scroll down to append the next page
+  var autoEl = d.querySelector("[data-pk-autoload]");
+  if (autoEl) {
+    var alIndex = Number(autoEl.getAttribute("data-indexdefault") || "1") || 1,
+      alMax = Number(autoEl.getAttribute("data-totalpages") || "0") || 0,
+      alApi = autoEl.getAttribute("data-api") || "",
+      alNormal = autoEl.getAttribute("data-normaltxt") || "加载更多",
+      alWait = autoEl.getAttribute("data-waittxt") || "正在加载‥",
+      alLast = autoEl.getAttribute("data-lasttxt") || "没有更多了",
+      alLock = false, alDone = false, alBefore = 0;
+    var alSet = (mode) => {
+      if (mode === "last") {
+        alDone = true;
+        autoEl.classList.remove("wait");
+        autoEl.classList.add("last");
+        autoEl.textContent = alLast;
+        autoEl.removeAttribute("tabindex");
+        autoEl.setAttribute("aria-disabled", "true");
+      } else if (mode === "wait") {
+        autoEl.classList.add("wait");
+        autoEl.textContent = alWait;
+      } else {
+        alDone = false;
+        autoEl.classList.remove("wait", "last");
+        autoEl.textContent = alNormal;
+        autoEl.setAttribute("tabindex", "0");
+        autoEl.removeAttribute("aria-disabled");
+      }
+    };
+    if (alIndex >= alMax) alSet("last"); else alSet("normal");
+    var alLoad = () => {
+      if (alLock || alDone || !alApi || alIndex >= alMax) return;
+      alLock = true;
+      alSet("wait");
+      var next = alIndex + 1;
+      fetch(alApi.replace("{index}", String(next)), { headers: { "X-Requested-With": "fetch" } })
+        .then((res) => res.ok ? res.text() : Promise.reject(new Error("http " + res.status)))
+        .then((html) => {
+          var doc = new DOMParser().parseFromString(html, "text/html"),
+            items = [...doc.querySelectorAll("#pk-posts > article.pk-post")],
+            feedEl = d.querySelector("#pk-posts"),
+            anchor = d.querySelector("#pk-navigation");
+          if (!feedEl || !items.length) throw new Error("empty");
+          items.forEach((node) => {
+            var pid = node.getAttribute("data-pk-post-id");
+            if (pid && feedEl.querySelector('article[data-pk-post-id="' + pid.replace(/"/g, "") + '"]')) return;
+            var art = d.importNode(node, true);
+            if (anchor && anchor.parentNode === feedEl) feedEl.insertBefore(art, anchor);
+            else feedEl.appendChild(art);
+            initPost(art);
+          });
+          alIndex = next;
+          alSet(alIndex >= alMax ? "last" : "normal");
+        })
+        .catch(() => { alSet("normal"); })
+        .finally(() => { alLock = false; });
+    };
+    on(autoEl, "click", () => { if (!alDone) alLoad(); });
+    on(autoEl, "keydown", (e) => {
+      if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+        e.preventDefault();
+        if (!alDone) alLoad();
+      }
+    });
+    on(w, "scroll", () => {
+      if (alDone || alLock) return;
+      var y = w.scrollY || r.scrollTop || 0,
+        wh = w.innerHeight || r.clientHeight;
+      if (y > alBefore && autoEl.getBoundingClientRect().top < wh + 120) alLoad();
+      alBefore = y;
+    }, { passive: true });
   }
 
   // Image viewer

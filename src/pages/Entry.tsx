@@ -1,9 +1,10 @@
-import type { ThemePageProps } from "@openrin/theme-sdk";
+import { RawHtml, renderNode, type ThemePageProps } from "@openrin/theme-sdk";
 import { PinkCommentForm } from "../components/PinkCommentForm.tsx";
 import { PinkEntryLockCard } from "../components/PinkEntryLockCard.tsx";
 import { PinkPostCard } from "../components/PinkPostCard.tsx";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import { getPinkLabels } from "../labels.ts";
+import { stripCommentsWidget } from "../lib/content.ts";
 import { formatChineseDateInTz, resolveSiteTimeZone } from "../lib/format-time.ts";
 import type { EntryPageSlots, EntryPageViewModel } from "../types.ts";
 
@@ -17,6 +18,11 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
 
   const contentHtml = entry.isProtected ? "" : entry.renderedHtml;
   const commentAvatar = site.siteAvatar || "";
+  // Comments live inside the post card (same as the reference site). Rin's built-in
+  // comments widget arrives via afterContent — strip it so comments are not duplicated.
+  const afterHtml = slots.afterContent
+    ? stripCommentsWidget(renderNode(slots.afterContent)).trim()
+    : "";
 
   return (
     <BaseLayout
@@ -52,7 +58,11 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
             />
           </div>
         ) : null}
-        {slots.afterContent ? <div class="pk-simple-page">{slots.afterContent}</div> : null}
+        {afterHtml ? (
+          <div class="pk-simple-page">
+            <RawHtml html={afterHtml} />
+          </div>
+        ) : null}
       </div>
       {hasCode ? (
         <div hidden data-rin-prose-enhance="" data-copy-label={labels.copyCode} data-copied-label={labels.copied} />

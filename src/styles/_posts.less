@@ -434,6 +434,20 @@ html[lang^="en"] .pk-posts { --pk-post-fun-btn-lr-offset: 15px; }
   align-items: center;
   justify-content: space-between;
 }
-.pk-navigation a, .pk-navigation span { cursor: pointer; }
+.pk-navigation a { cursor: pointer; }
 .pk-navigation a:hover { color: var(--pk-text-highlight); }
 .pk-navigation .pk-nav-disabled { opacity: 0.4; cursor: default; }
+.pk-navigation .pk-nav-status { opacity: 0.7; -webkit-user-select: none; user-select: none; }
+.pk-autoload {
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pk-autoload.last { cursor: default; opacity: 0.5; }
+.pk-autoload.wait { animation: pk-autowait 0.4s linear infinite alternate; }
+@keyframes pk-autowait {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}

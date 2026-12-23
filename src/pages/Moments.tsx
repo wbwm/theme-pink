@@ -47,6 +47,7 @@ export function Moments({ model, render }: ThemePageProps<MomentsPageViewModel>)
           basePath="/moments"
           locale={site.locale}
           defaultLocale={site.defaultLocale}
+          autoload
         />
       </div>
     </BaseLayout>
