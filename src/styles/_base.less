@@ -50,6 +50,8 @@ html {
 select,
 input,
 textarea {
+  margin: 0;
+  padding: 0;
   border: 0 none;
   color: inherit;
   background-color: transparent;
@@ -67,6 +69,17 @@ body {
   margin: 0;
   padding: 0;
   background: transparent;
+  color: var(--pk-text);
+  font: normal var(--pk-font-size) / var(--pk-line-height) var(--pk-font-primary);
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 /* Rin's base stylesheet sets border-box globally; restore reference content-box metrics */

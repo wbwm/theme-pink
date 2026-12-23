@@ -506,12 +506,17 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     if (cmtForm.classList.contains("pk-show") && activePost === art) {
       cmtForm.classList.remove("pk-show", "pk-focusholder");
       if (cmtStickerArea) cmtStickerArea.classList.remove("pk-show");
+      if (cmtStickerList) cmtStickerList.classList.remove("open");
       var oldPost = activePost;
       activePost = null;
       syncAside(oldPost);
       return;
     }
     var prevPost = activePost;
+    if (prevPost && prevPost !== art) {
+      if (cmtStickerArea) cmtStickerArea.classList.remove("pk-show");
+      if (cmtStickerList) cmtStickerList.classList.remove("open");
+    }
     activePost = art;
     activeEntryId = art.getAttribute("data-pk-entry-id") || "";
     var ul = art.querySelector(".pk-comment-itemslist");

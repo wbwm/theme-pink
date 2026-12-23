@@ -15,7 +15,7 @@ export function Moments({ model, render }: ThemePageProps<MomentsPageViewModel>)
   const pageSize = Math.max(1, model.pageSize ?? 20);
   const total = model.total ?? moments.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const commentAvatar = moments[0]?.authorAvatar || site.siteAvatar || "";
+  const commentAvatar = site.siteAvatar || "";
 
   return (
     <BaseLayout site={site} render={render} title={labels.momentsTitle}>

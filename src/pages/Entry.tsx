@@ -16,7 +16,7 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
   const hasMath = entry.renderedHtml.includes("data-rin-math=") || entry.renderedHtml.includes('class="katex');
 
   const contentHtml = entry.isProtected ? "" : entry.renderedHtml;
-  const commentAvatar = entry.author?.avatarUrl || site.siteAvatar || "";
+  const commentAvatar = site.siteAvatar || "";
 
   return (
     <BaseLayout
