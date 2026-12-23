@@ -219,6 +219,20 @@ html.pk-no-backdrop {
 body {
   margin: 0;
   padding: 0;
+  background: transparent;
+}
+/* Rin's base stylesheet sets border-box globally; restore reference content-box metrics */
+.pk-post > .pk-post-main > header.pk-post-header,
+.pk-post > .pk-post-main > footer.pk-post-footer,
+.pk-post > .pk-post-main > footer.pk-post-footer > .pk-post-fun > .pk-fun-box,
+.pk-navigation,
+#pk-bar > ul,
+#pk-bar > ul > li,
+#pk-bgm > .button > .status,
+#pk-bgm > .button > .progress,
+#pk-bgm > .change,
+#pk-misc > div {
+  box-sizing: content-box;
 }
 a {
   color: inherit;
@@ -1344,6 +1358,7 @@ html[lang^="en"] .pk-posts {
   margin: 0 0 0 8px;
 }
 #pk-comment-form > .infoarea > .button > .btn-submit > input {
+  box-sizing: content-box;
   display: block;
   width: 100%;
   height: 22px;
