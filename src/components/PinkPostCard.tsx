@@ -10,8 +10,6 @@ interface Props {
   dateLabel: string;
   isoDate: string;
   pinned?: boolean;
-  badges?: string[];
-  titleHtml?: string;
   contentHtml: string;
   href?: string;
   labels: PinkLabels;
@@ -27,8 +25,6 @@ export function PinkPostCard({
   dateLabel,
   isoDate,
   pinned = false,
-  badges = [],
-  titleHtml,
   contentHtml,
   href,
   labels,
@@ -37,9 +33,6 @@ export function PinkPostCard({
 }: Props) {
   const split = splitContentImages(contentHtml);
   const body = fold ? foldHtml(split.html) : split.html;
-  const hasAside = likers.length > 0 || entryId !== undefined;
-  const hasTitle = Boolean(titleHtml?.trim());
-  const hasBody = Boolean(body.trim());
 
   return (
     <article
@@ -58,36 +51,18 @@ export function PinkPostCard({
       </div>
       <div class="pk-post-main">
         <header class="pk-post-header">
-          {href ? (
-            <a class="pk-post-title pk-selectable" href={href}>
-              {authorName}
-            </a>
-          ) : (
-            <div class="pk-post-title pk-selectable">{authorName}</div>
-          )}
+          <div class="pk-post-title pk-selectable" data-href={href}>
+            {authorName}
+          </div>
           {pinned ? (
             <div class="pk-post-status sticky pk-txt-hide" title={labels.pinned}>
               {labels.pinned}
             </div>
           ) : null}
-          {badges.length > 0 ? (
-            <div class="pk-post-mark">
-              {badges.map((b) => (
-                <div class="pk-mark-block" key={b}>
-                  {b}
-                </div>
-              ))}
-            </div>
-          ) : null}
         </header>
 
         <section class="pk-post-content pk-selectable">
-          {hasTitle ? (
-            <h1 class="pk-entry-title">
-              <RawHtml html={titleHtml || ""} />
-            </h1>
-          ) : null}
-          {hasBody ? <RawHtml html={body} /> : null}
+          {body ? <RawHtml html={body} /> : null}
           {split.images.length > 0 ? (
             <div class={`pk-post-gallery ${galleryClass(split.images.length)}`}>
               {split.images.map((src, i) => (
@@ -118,34 +93,23 @@ export function PinkPostCard({
           </div>
         </footer>
 
-        {hasAside ? (
-          <aside class={`pk-post-aside${likers.length > 0 ? " pk-show" : ""}`}>
-            <div
-              class={`pk-fun-area pk-post-like${likers.length > 0 ? " pk-show" : ""}`}
-              data-likers={likers.join(",")}
-            >
-              <ul class="pk-like-userslist">
-                {likers.map((name, i) => (
-                  <li class="pk-like-name" data-separator="," key={`${name}-${i}`}>
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div class="pk-fun-area pk-post-comment pk-show">
-              <ul class="pk-comment-itemslist" />
-            </div>
-          </aside>
-        ) : null}
-        {entryId !== undefined ? (
-          <div class="pk-comment-form">
-            <textarea name="comment" maxlength="280" placeholder={labels.commentPlaceholder} />
-            <div class="pk-comment-actions">
-              <span class="pk-comment-tip">Ctrl + Enter</span>
-              <button type="button">{labels.sendComment}</button>
-            </div>
+        <aside class={`pk-post-aside${likers.length > 0 ? " pk-show" : ""}`}>
+          <div
+            class={`pk-fun-area pk-post-like${likers.length > 0 ? " pk-show" : ""}`}
+            data-likers={likers.join(",")}
+          >
+            <ul class="pk-like-userslist">
+              {likers.map((name, i) => (
+                <li class="pk-like-name" data-separator="," key={`${name}-${i}`}>
+                  {name}
+                </li>
+              ))}
+            </ul>
           </div>
-        ) : null}
+          <div class="pk-fun-area pk-post-comment pk-show">
+            <ul class="pk-comment-itemslist" />
+          </div>
+        </aside>
       </div>
     </article>
   );

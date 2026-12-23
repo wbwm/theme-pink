@@ -1,23 +1,18 @@
 import { RawHtml, type ThemePageProps } from "@openrin/theme-sdk";
+import { PinkCommentForm } from "../components/PinkCommentForm.tsx";
 import { PinkEntryLockCard } from "../components/PinkEntryLockCard.tsx";
 import { PinkPostCard } from "../components/PinkPostCard.tsx";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import { getPinkLabels } from "../labels.ts";
 import { escapeHtml } from "../lib/content.ts";
 import { formatChineseDateInTz, resolveSiteTimeZone } from "../lib/format-time.ts";
-import { getSiteAvatar } from "../lib/settings.ts";
 import type { EntryPageSlots, EntryPageViewModel } from "../types.ts";
 
 export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewModel, EntryPageSlots>) {
   const { site, entry } = model;
   const labels = getPinkLabels(site.locale);
   const tz = resolveSiteTimeZone(site);
-  const avatar = getSiteAvatar(site);
   const date = entry.publishedAt || entry.updatedAt;
-  const badges = [
-    ...(entry.category?.name ? [entry.category.name] : []),
-    ...entry.tags.slice(0, 3).map((t) => t.name),
-  ];
   const hasCode = entry.renderedHtml.includes("<pre");
   const hasMath = entry.renderedHtml.includes("data-rin-math=") || entry.renderedHtml.includes('class="katex');
 
@@ -38,16 +33,15 @@ export function Entry({ model, render, slots }: ThemePageProps<EntryPageViewMode
           id={`e${entry.id}`}
           entryId={entry.id}
           authorName={entry.author?.displayName || site.siteName}
-          avatar={avatar}
+          avatar={entry.author?.avatarUrl || ""}
           isoDate={date}
           dateLabel={formatChineseDateInTz(date, tz)}
           pinned={entry.pinned}
-          badges={badges}
-          titleHtml={escapeHtml(entry.title)}
           contentHtml={contentHtml}
           labels={labels}
           fold={false}
         />
+        <PinkCommentForm labels={labels} />
         {entry.isProtected ? (
           <div class="pk-simple-page">
             <PinkEntryLockCard

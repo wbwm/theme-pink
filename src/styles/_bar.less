@@ -35,8 +35,8 @@
   margin: 0;
   list-style: none;
 }
-#pk-bar > ul.pk-bar-op { margin-left: 12px; }
-#pk-bar > ul.pk-bar-main { margin-right: 12px; }
+#pk-bar > ul.pk-bar-op { margin-left: 0; }
+#pk-bar > ul.pk-bar-main { margin-left: auto; }
 
 #pk-bar > ul > li {
   position: relative;
@@ -49,6 +49,8 @@
   background-repeat: no-repeat;
   cursor: pointer;
 }
+#pk-bar > ul.pk-bar-op > li { margin: 0 0 0 12px; }
+#pk-bar > ul.pk-bar-main > li { margin: 0 12px 0 0; }
 #pk-bar > ul > li:hover { background-color: var(--pk-bar-ico-bg); }
 
 

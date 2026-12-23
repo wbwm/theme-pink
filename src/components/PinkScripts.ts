@@ -56,7 +56,6 @@ export const HEAD_PINK_SCRIPT = compactInlineJs(`(() => {
     r.classList.toggle("darkmode", d);
     r.classList.toggle("dark", d);
     r.classList.toggle("light", !d);
-    r.classList.toggle("pk-light-no-backdrop", !d);
   } catch {}
 })();`);
 
@@ -75,7 +74,6 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
       r.classList.toggle("darkmode", dk);
       r.classList.toggle("dark", dk);
       r.classList.toggle("light", !dk);
-      r.classList.toggle("pk-light-no-backdrop", !dk);
     };
   apply(readPref());
   on(darkMq, "change", () => { if (readPref() === "auto") apply("auto"); });
@@ -173,16 +171,16 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     });
   });
 
-  // Likes & comments
+  // Likes (persist locally so state survives reloads)
   var likeKey = "pink-liked-ids";
-  var readLikes = () => { try { return JSON.parse(localStorage.getItem(likeKey) || "[]"); } catch { return []; } };
+  var readLikes = () => { try { var v = JSON.parse(localStorage.getItem(likeKey) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
   var saveLikes = (arr) => { try { localStorage.setItem(likeKey, JSON.stringify(arr)); } catch {} };
   var liked = readLikes();
-  var renderLikeBtn = (btn, id, isLiked) => {
+  var renderLikeBtn = (btn, isLiked) => {
     btn.classList.toggle("liked", isLiked);
     btn.textContent = isLiked ? (btn.dataset.likedtext || "取消") : (btn.dataset.liketext || "赞");
   };
-  var renderAside = (art, id, names, isLiked) => {
+  var renderAside = (art, names, isLiked) => {
     var aside = art.querySelector(".pk-post-aside"),
       likeArea = aside && aside.querySelector(".pk-post-like"),
       list = likeArea && likeArea.querySelector("ul");
@@ -198,70 +196,166 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
       li.textContent = n;
       list.appendChild(li);
     });
-    var show = all.length > 0 || (aside.querySelector(".pk-post-comment.pk-show") !== null);
+    var hasComments = (art.querySelector(".pk-comment-itemslist") || {}).children && art.querySelector(".pk-comment-itemslist").children.length > 0;
+    var show = all.length > 0 || hasComments;
     aside.classList.toggle("pk-show", show);
     likeArea.classList.toggle("pk-show", all.length > 0);
+    var cmt = art.querySelector(".pk-post-comment");
+    if (cmt) cmt.classList.toggle("pk-show", Boolean(hasComments));
   };
+  var toggleLike = (art, id, baseNames, btn) => {
+    var next = liked.indexOf(id) < 0;
+    liked = next ? liked.concat([id]) : liked.filter((x) => x !== id);
+    saveLikes(liked);
+    renderLikeBtn(btn, next);
+    renderAside(art, baseNames, next);
+    closeFunBoxes(null);
+  };
+
+  // Global comment form
+  var cmtForm = d.querySelector("#pk-comment-form"),
+    cmtTa = cmtForm && cmtForm.querySelector("textarea[name=comment]"),
+    cmtMirror = cmtForm && cmtForm.querySelector("[data-pk-comment-mirror]"),
+    cmtInputWrap = cmtForm && cmtForm.querySelector(".infoarea > .input"),
+    cmtToggle = cmtForm && cmtForm.querySelector("[data-pk-comment-toggle]"),
+    cmtStickerArea = cmtForm && cmtForm.querySelector("[data-pk-sticker-area]"),
+    cmtStickerBtn = cmtForm && cmtForm.querySelector("[data-pk-sticker-toggle]"),
+    activePost = null, activeEntryId = "";
+  var resizeComment = () => {
+    if (!cmtTa || !cmtMirror) return;
+    cmtMirror.textContent = (cmtTa.value || cmtTa.placeholder || "") + " ";
+    cmtTa.style.height = cmtMirror.offsetHeight + "px";
+  };
+  if (cmtForm && cmtTa) {
+    resizeComment();
+    on(cmtTa, "input", resizeComment);
+    on(cmtForm, "focusin", () => cmtForm.classList.add("pk-focusholder"));
+    on(cmtForm, "focusout", (e) => {
+      if (!cmtForm.contains(e.relatedTarget)) cmtForm.classList.remove("pk-focusholder");
+    });
+    if (cmtToggle && cmtInputWrap) on(cmtToggle, "click", () => {
+      var summary = cmtInputWrap.classList.toggle("pk-summary");
+      cmtToggle.textContent = summary ? "展开" : "收起";
+    });
+    if (cmtStickerBtn && cmtStickerArea) on(cmtStickerBtn, "click", () => {
+      cmtStickerArea.classList.toggle("pk-show");
+    });
+    if (cmtStickerArea) on(cmtStickerArea, "click", (e) => {
+      if (!(e.target instanceof Element)) return;
+      var st = e.target.closest("[data-pk-sticker]");
+      if (!st || !cmtTa) return;
+      var emoji = st.getAttribute("data-pk-sticker") || "",
+        start = cmtTa.selectionStart || cmtTa.value.length,
+        end = cmtTa.selectionEnd || start;
+      cmtTa.value = cmtTa.value.slice(0, start) + emoji + cmtTa.value.slice(end);
+      cmtTa.selectionStart = cmtTa.selectionEnd = start + emoji.length;
+      resizeComment();
+      cmtTa.focus();
+    });
+    // Restore guest info
+    try {
+      var g = JSON.parse(localStorage.getItem("pink-guest") || "{}");
+      ["author", "email", "url"].forEach((k) => {
+        var inp = cmtForm.querySelector("[data-pk-guest='" + k + "']");
+        if (inp && typeof g[k] === "string") inp.value = g[k];
+      });
+    } catch {}
+    on(cmtForm, "keydown", (e) => {
+      if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); cmtForm.requestSubmit(); }
+    });
+    on(cmtForm, "submit", (e) => {
+      e.preventDefault();
+      if (!activePost) return;
+      var val = cmtTa.value.trim();
+      if (!val) { cmtTa.focus(); return; }
+      var guest = {};
+      ["author", "email", "url"].forEach((k) => {
+        var inp = cmtForm.querySelector("[data-pk-guest='" + k + "']");
+        guest[k] = inp ? inp.value.trim() : "";
+      });
+      if (!guest.author) {
+        var nameInp = cmtForm.querySelector("[data-pk-guest='author']");
+        if (nameInp) nameInp.focus();
+        cmtForm.classList.add("pk-focusholder");
+        return;
+      }
+      try { localStorage.setItem("pink-guest", JSON.stringify(guest)); } catch {}
+      var payload = { entryId: Number(activeEntryId), content: val, guestName: guest.author };
+      if (guest.email) payload.guestEmail = guest.email;
+      if (guest.url) payload.guestWebsite = guest.url;
+      var submitInput = cmtForm.querySelector("input[type=submit]"),
+        oldVal = submitInput ? submitInput.value : "";
+      if (submitInput) { submitInput.value = "..."; submitInput.disabled = true; }
+      fetch("/api/v1/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then((res) => res.ok ? res.json() : null).then((data) => {
+        if (!data || !data.comment) throw new Error("fail");
+        var c = data.comment,
+          ul = activePost.querySelector(".pk-comment-itemslist"),
+          li = d.createElement("li"),
+          row = d.createElement("div"),
+          nm = d.createElement("span"),
+          tx = d.createElement("span"),
+          dt = d.createElement("span");
+        li.className = "pk-comment-container";
+        row.className = "pk-comment-item";
+        nm.className = "pk-comment-name";
+        nm.textContent = c.authorName || guest.author;
+        tx.className = "pk-comment-text";
+        tx.setAttribute("data-separator", ":");
+        tx.textContent = c.content || val;
+        dt.className = "pk-comment-date";
+        dt.textContent = (c.createdAt || "").slice(0, 10);
+        row.appendChild(nm); row.appendChild(tx); row.appendChild(dt);
+        li.appendChild(row);
+        if (ul) ul.appendChild(li);
+        var aside = activePost.querySelector(".pk-post-aside");
+        if (aside) aside.classList.add("pk-show");
+        var box = activePost.querySelector(".pk-post-comment");
+        if (box) box.classList.add("pk-show");
+        cmtTa.value = "";
+        resizeComment();
+        cmtForm.classList.remove("pk-show", "pk-focusholder");
+        if (cmtStickerArea) cmtStickerArea.classList.remove("pk-show");
+      }).catch(() => {
+        cmtTa.placeholder = "发送失败，请稍后重试";
+        setTimeout(() => { cmtTa.placeholder = "评论"; }, 2500);
+      }).finally(() => {
+        if (submitInput) { submitInput.value = oldVal; submitInput.disabled = false; }
+      });
+    });
+  }
+  var openCommentForm = (art) => {
+    if (!cmtForm) return;
+    if (cmtForm.classList.contains("pk-show") && activePost === art) {
+      cmtForm.classList.remove("pk-show");
+      return;
+    }
+    activePost = art;
+    activeEntryId = art.getAttribute("data-pk-entry-id") || "";
+    var main = art.querySelector(".pk-post-main");
+    if (main) main.insertBefore(cmtForm, main.querySelector(".pk-post-aside"));
+    cmtForm.classList.add("pk-show");
+    resizeComment();
+    if (cmtTa) cmtTa.focus();
+  };
+
+  // Initial like state for server-rendered cards
   d.querySelectorAll(".pk-post[data-pk-post-id]").forEach((art) => {
     var id = art.getAttribute("data-pk-post-id"),
       likeBtn = art.querySelector(".pk-fun-btn.like"),
       cmtBtn = art.querySelector(".pk-fun-btn.comment"),
-      cmtForm = art.querySelector(".pk-comment-form"),
       likeArea = art.querySelector(".pk-post-like"),
       baseNames = (likeArea && likeArea.getAttribute("data-likers") || "").split(",").filter(Boolean),
       isLiked = liked.indexOf(id) >= 0;
-    if (likeBtn) renderLikeBtn(likeBtn, id, isLiked);
-    if (likeBtn) on(likeBtn, "click", () => {
-      var next = liked.indexOf(id) < 0;
-      liked = next ? liked.concat([id]) : liked.filter((x) => x !== id);
-      saveLikes(liked);
-      renderLikeBtn(likeBtn, id, next);
-      renderAside(art, id, baseNames, next);
-      closeFunBoxes(null);
-    });
-    if (cmtBtn && cmtForm) on(cmtBtn, "click", () => {
-      closeFunBoxes(null);
-      var show = !cmtForm.classList.contains("pk-show");
-      cmtForm.classList.toggle("pk-show", show);
-      if (show) {
-        var ta = cmtForm.querySelector("textarea");
-        if (ta) ta.focus();
-      }
-    });
-    if (cmtForm) {
-      var submit = cmtForm.querySelector("button");
-      if (submit) on(submit, "click", (e) => {
-        e.preventDefault();
-        var ta = cmtForm.querySelector("textarea"),
-          val = ta ? ta.value.trim() : "";
-        if (!val) return;
-        var entryId = art.getAttribute("data-pk-entry-id");
-        if (!entryId) return;
-        fetch("/api/v1/comments", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ entryId: Number(entryId), content: val })
-        }).then((res) => {
-          if (!res.ok) throw new Error("fail");
-          var ul = art.querySelector(".pk-comment-itemslist"),
-            li = d.createElement("li"),
-            div = d.createElement("div"),
-            nm = d.createElement("span"),
-            tx = d.createElement("span");
-          li.className = "pk-comment-container";
-          div.className = "pk-comment-item";
-          nm.className = "pk-comment-name";
-          nm.textContent = "我";
-          tx.className = "pk-comment-text";
-          tx.setAttribute("data-separator", ":");
-          tx.textContent = val;
-          div.appendChild(nm); div.appendChild(tx); li.appendChild(div);
-          if (ul) { ul.appendChild(li); art.querySelector(".pk-post-aside").classList.add("pk-show"); }
-          ta.value = "";
-          cmtForm.classList.remove("pk-show");
-        }).catch(() => { var tip = cmtForm.querySelector(".pk-comment-tip"); if (tip) tip.textContent = "发送失败，请稍后重试"; });
-      });
+    if (likeBtn) {
+      renderLikeBtn(likeBtn, isLiked);
+      on(likeBtn, "click", () => toggleLike(art, id, baseNames, likeBtn));
     }
+    if (cmtBtn) on(cmtBtn, "click", () => { closeFunBoxes(null); openCommentForm(art); });
+    if (isLiked) renderAside(art, baseNames, true);
   });
 
   // Load comments for entry cards
@@ -317,7 +411,9 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           art.setAttribute("data-pk-post-id", "m" + m.id);
           art.setAttribute("data-date", m.createdAt || "");
           var av = d.createElement("div"); av.className = "pk-post-avatar";
-          if (avatar) { var ai = d.createElement("img"); ai.src = avatar; ai.alt = name; av.appendChild(ai); }
+          var mAvatar = m.authorAvatar || avatar;
+          if (mAvatar) { var ai = d.createElement("img"); ai.src = mAvatar; ai.alt = m.authorName || name; av.appendChild(ai); }
+          else { var af = d.createElement("div"); af.className = "pk-avatar-fallback"; av.appendChild(af); }
           var main = d.createElement("div"); main.className = "pk-post-main";
           var head = d.createElement("header"); head.className = "pk-post-header";
           var title = d.createElement("div"); title.className = "pk-post-title pk-selectable"; title.textContent = m.authorName || name;
@@ -331,7 +427,7 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           var fun = d.createElement("div"); fun.className = "pk-post-fun";
           var ico = d.createElement("div"); ico.className = "pk-fun-ico pk-txt-hide"; ico.setAttribute("data-pk-fun-ico", ""); ico.textContent = "互动";
           var box = d.createElement("div"); box.className = "pk-fun-box";
-          var lb = d.createElement("div"); lb.className = "pk-fun-btn like"; lb.setAttribute("data-pk-fun-ico", ""); lb.setAttribute("data-liketext", "赞"); lb.setAttribute("data-likedtext", "取消"); lb.textContent = "赞";
+          var lb = d.createElement("div"); lb.className = "pk-fun-btn like"; lb.setAttribute("data-liketext", "赞"); lb.setAttribute("data-likedtext", "取消"); lb.textContent = "赞";
           var cb = d.createElement("div"); cb.className = "pk-fun-btn comment"; cb.textContent = "评论";
           box.appendChild(lb); box.appendChild(cb); fun.appendChild(ico); fun.appendChild(box);
           foot.appendChild(info); foot.appendChild(fun);
@@ -339,17 +435,16 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
           var la = d.createElement("div"); la.className = "pk-fun-area pk-post-like";
           var ul = d.createElement("ul"); ul.className = "pk-like-userslist";
           la.appendChild(ul); aside.appendChild(la);
+          var ca = d.createElement("div"); ca.className = "pk-fun-area pk-post-comment pk-show";
+          var cul = d.createElement("ul"); cul.className = "pk-comment-itemslist";
+          ca.appendChild(cul); aside.appendChild(ca);
           main.appendChild(head); main.appendChild(sec); main.appendChild(foot); main.appendChild(aside);
           art.appendChild(av); art.appendChild(main);
-          if (liked.indexOf("m" + m.id) >= 0) renderLikeBtn(lb, "m" + m.id, true);
-          on(lb, "click", () => {
-            var id = "m" + m.id, next = liked.indexOf(id) < 0;
-            liked = next ? liked.concat([id]) : liked.filter((x) => x !== id);
-            saveLikes(liked);
-            renderLikeBtn(lb, id, next);
-            renderAside(art, id, [], next);
-            closeFunBoxes(null);
-          });
+          var pid = "m" + m.id, mIsLiked = liked.indexOf(pid) >= 0;
+          renderLikeBtn(lb, mIsLiked);
+          if (mIsLiked) renderAside(art, [], true);
+          on(lb, "click", () => toggleLike(art, pid, [], lb));
+          on(cb, "click", () => { closeFunBoxes(null); openCommentForm(art); });
           on(ico, "click", (e) => {
             e.stopPropagation();
             var show = !art.classList.contains("pk-funboxshow");
@@ -373,14 +468,14 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
             ps.forEach((p, idx) => {
               total += p.textContent.length;
               if (total > 160 && idx < ps.length - 1) {
+                p.appendChild(d.createTextNode("…"));
                 var area = d.createElement("span"); area.className = "pk-more-area";
-                var ell = d.createElement("span"); ell.className = "pk-more-ellipsis"; ell.textContent = "…";
                 var more = d.createElement("span"); more.className = "pk-more-content";
                 ps.slice(idx + 1).forEach((q) => more.appendChild(q.cloneNode(true)));
                 ps.slice(idx + 1).forEach((q) => q.remove());
                 var btn = d.createElement("span"); btn.className = "pk-more-btn pk-more"; btn.setAttribute("data-pk-more", ""); btn.textContent = "全文";
                 var less = d.createElement("span"); less.className = "pk-more-btn pk-less"; less.setAttribute("data-pk-more", ""); less.textContent = "收起";
-                area.appendChild(ell); area.appendChild(more); area.appendChild(btn); area.appendChild(less);
+                area.appendChild(more); area.appendChild(btn); area.appendChild(less);
                 sec.appendChild(area);
                 on(btn, "click", () => area.classList.add("pk-complete"));
                 on(less, "click", () => area.classList.remove("pk-complete"));
@@ -422,7 +517,7 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
     else if (e.target.closest("[data-pk-viewer-next]")) { gIndex = (gIndex + 1) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
   });
   on(d, "keydown", (e) => {
-    if (e.key === "Escape") { closeViewer(); closeDialog(); closeFunBoxes(null); }
+    if (e.key === "Escape") { closeViewer(); closeDialog(); closeFunBoxes(null); if (cmtForm) cmtForm.classList.remove("pk-show"); }
     if (viewer && viewer.classList.contains("pk-show")) {
       if (e.key === "ArrowLeft") { gIndex = (gIndex - 1 + gallery.length) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
       if (e.key === "ArrowRight") { gIndex = (gIndex + 1) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
@@ -432,8 +527,7 @@ export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
   // Floating buttons
   var appear = d.querySelector("[data-pk-appearance]");
   if (appear) on(appear, "click", () => {
-    var v = readPref(), next = r.classList.contains("darkmode") ? "light" : "dark";
-    if (v === "auto") next = r.classList.contains("darkmode") ? "light" : "dark";
+    var next = r.classList.contains("darkmode") ? "light" : "dark";
     savePref(next);
     apply(next);
   });

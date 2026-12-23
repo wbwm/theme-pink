@@ -9,6 +9,7 @@
   --pk-post-content-width-wide: calc(100% - var(--pk-post-avatar-offset));
   padding: 30px 0 0;
 }
+html[lang^="en"] .pk-posts { --pk-post-fun-btn-lr-offset: 15px; }
 
 .pk-post {
   padding: 15px var(--pk-post-lr-offset) 0;
@@ -28,7 +29,7 @@
   border-radius: 5px;
 }
 .pk-post > .pk-post-avatar > .pk-avatar-fallback {
-  background: var(--pk-avatar-image, var(--pk-avatar-default)) 50% 50% / cover;
+  background: var(--pk-avatar-default) 50% 50% / cover;
 }
 
 .pk-post > .pk-post-main {
@@ -42,7 +43,6 @@
   padding: 2px 0 6px;
   display: flex;
   align-items: center;
-  gap: 4px;
 }
 .pk-post > .pk-post-main > header.pk-post-header > .pk-post-title {
   max-width: 50%;
@@ -95,8 +95,16 @@
   -webkit-user-select: text;
   user-select: text;
 }
-.pk-post > .pk-post-main > section.pk-post-content > p { margin: 0 0 10px; }
-.pk-post > .pk-post-main > section.pk-post-content > p:last-child { margin-bottom: 0; }
+.pk-post > .pk-post-main > section.pk-post-content > p { margin: 0; }
+.pk-post > .pk-post-main > section.pk-post-content > img,
+.pk-post > .pk-post-main > section.pk-post-content > p > img,
+.pk-post > .pk-post-main > section.pk-post-content figure img {
+  display: block;
+  max-width: calc(100% * 2 / 3);
+  height: auto;
+  margin: 6px 0 0;
+}
+.pk-post > .pk-post-main > section.pk-post-content figure { margin: 0 !important; }
 .pk-post > .pk-post-main > section.pk-post-content a {
   color: var(--pk-text-highlight);
 }
@@ -166,7 +174,6 @@
 
 /* Read-more fold (xiaoten/pink: span.more-area) */
 .pk-post .pk-more-area > .pk-more-content { display: none; }
-.pk-post .pk-more-area:not(.pk-complete) > .pk-more-btn.pk-less { display: none; }
 .pk-post .pk-more-area > .pk-more-btn {
   display: inline;
   margin-left: 4px;
@@ -175,10 +182,10 @@
   -webkit-user-select: none;
   user-select: none;
 }
+.pk-post .pk-more-area:not(.pk-complete) > .pk-more-btn.pk-less { display: none; }
 .pk-post .pk-more-area.pk-complete > .pk-more-ellipsis,
 .pk-post .pk-more-area.pk-complete > .pk-more-btn.pk-more { display: none; }
-.pk-post .pk-more-area.pk-complete > .pk-more-content { display: block; padding-top: 10px; }
-.pk-post .pk-more-area.pk-complete > .pk-more-btn.pk-less { display: inline; }
+.pk-post .pk-more-area.pk-complete > .pk-more-content { display: inline; }
 
 /* Gallery */
 .pk-post-gallery {
@@ -210,8 +217,10 @@
 .pk-post-gallery > a > img {
   width: 100%;
   height: 100%;
+  max-width: 100%;
   object-fit: cover;
 }
+.pk-post-gallery.pk-grid-1 > a > img { height: auto; }
 
 /* Post footer */
 .pk-post > .pk-post-main > footer.pk-post-footer {
@@ -253,8 +262,8 @@
   right: 0;
   display: none;
   align-items: center;
-  height: 40px;
-  margin: -11px 35px 0 0;
+  height: 24px;
+  margin: -9px 35px 0 0;
   padding: 8px 0;
   border-radius: 4px;
   background-color: var(--pk-fun-box-bg);
@@ -394,57 +403,15 @@
   vertical-align: -0.1em;
 }
 
-/* Comment form shown when a comment bubble's "comment" button is clicked */
-.pk-comment-form {
-  display: none;
-  margin: 0 0 14px;
-  padding: 8px 12px;
-  border-radius: 4px;
-  background: var(--pk-block-bg);
-}
-.pk-comment-form.pk-show { display: block; }
-.pk-comment-form textarea {
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid var(--pk-splitline);
-  border-radius: 4px;
-  background: var(--pk-container-bg);
-  color: var(--pk-text);
-  font: inherit;
-  font-size: 16px;
-  resize: vertical;
-  -webkit-user-select: text;
-  user-select: text;
-}
-.pk-comment-form .pk-comment-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 6px;
-}
-.pk-comment-form .pk-comment-tip { color: var(--pk-text-secondary); font-size: 14px; margin-right: auto; }
-.pk-comment-form button {
-  border: 0;
-  border-radius: 4px;
-  padding: 4px 14px;
-  background: var(--pk-text-highlight);
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
 /* Navigation */
 .pk-navigation {
   width: calc(100% - var(--pk-post-avatar-offset) - (var(--pk-post-lr-offset) * 2));
-  height: 24px;
-  margin: 10px 25px 0 75px;
+  height: var(--pk-line-height-tall);
+  margin: 0 var(--pk-post-lr-offset) 0 calc(var(--pk-post-avatar-offset) + var(--pk-post-lr-offset));
   padding: 10px 0;
   color: var(--pk-text-secondary);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--pk-font-size-tall);
+  line-height: var(--pk-line-height-tall);
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -28,8 +28,6 @@
   100% { opacity: 0.7; }
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-
 html {
   color: var(--pk-text);
   font: normal var(--pk-font-size) / var(--pk-line-height) var(--pk-font-primary);
@@ -39,13 +37,31 @@ html {
   background-repeat: repeat;
   overflow-x: hidden;
   overflow-y: scroll;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
   -webkit-user-select: none;
   user-select: none;
   cursor: default;
 }
 
+select,
+input,
+textarea {
+  border: 0 none;
+  color: inherit;
+  background-color: transparent;
+  outline: none;
+  -webkit-border-radius: 0;
+  -webkit-appearance: none;
+}
+
+figure,
+figcaption { margin: 0 !important; }
+
 html.pk-no-backdrop { background-image: none; }
-html.pk-light-no-backdrop { background-image: none; }
 
 body {
   margin: 0;

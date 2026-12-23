@@ -48,12 +48,13 @@ export function foldHtml(html: string, maxParagraphs = 3): string {
       break;
     }
   }
-  if (count <= maxParagraphs || cut < 0) return html;
-  const visible = html.slice(0, cut);
+  if (count <= maxParagraphs || cut < 0 || !match) return html;
+  const lastPara = html.slice(match.index, cut);
+  const visible = html.slice(0, match.index) + lastPara.replace(/<\/p>\s*$/i, "…</p>");
   const rest = html.slice(cut).trim();
   return (
     visible +
-    `<span class="pk-more-area"><span class="pk-more-ellipsis">…</span>` +
+    `<span class="pk-more-area">` +
     `<span class="pk-more-content">${rest}</span>` +
     `<span class="pk-more-btn pk-more" data-pk-more="">全文</span>` +
     `<span class="pk-more-btn pk-less" data-pk-more="">收起</span></span>`

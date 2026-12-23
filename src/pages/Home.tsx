@@ -1,11 +1,11 @@
 import type { ThemePageProps } from "@openrin/theme-sdk";
+import { PinkCommentForm } from "../components/PinkCommentForm.tsx";
 import { PinkPagination } from "../components/PinkPagination.tsx";
 import { PinkPostCard } from "../components/PinkPostCard.tsx";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import { getPinkLabels } from "../labels.ts";
 import { escapeHtml } from "../lib/content.ts";
 import { formatChineseDateInTz, resolveSiteTimeZone } from "../lib/format-time.ts";
-import { getSiteAvatar } from "../lib/settings.ts";
 import type { HomePageViewModel } from "../types.ts";
 
 export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
@@ -16,8 +16,8 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
   const page = Math.max(1, model.page ?? 1);
   const total = model.total ?? entries.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const avatar = getSiteAvatar(site);
   const author = entries[0]?.author?.displayName || site.siteName;
+  const authorAvatar = entries[0]?.author?.avatarUrl || "";
 
   return (
     <BaseLayout site={site} render={render} description={site.siteDescription}>
@@ -26,7 +26,7 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
         class="pk-posts"
         data-pk-moments-api="/api/v1/moments?page=1&pageSize=20"
         data-pk-author={author}
-        data-pk-avatar={avatar}
+        data-pk-avatar={authorAvatar}
       >
         {entries.length === 0 ? (
           <div class="pk-simple-page">
@@ -37,26 +37,20 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
             const href = entry.path || `/post/${entry.slug}`;
             const date = entry.publishedAt || entry.updatedAt;
             const parts: string[] = [];
-            parts.push(`<p><a href="${escapeHtml(href)}">${escapeHtml(entry.title)}</a></p>`);
             if (entry.summary?.trim()) parts.push(`<p>${escapeHtml(entry.summary.trim())}</p>`);
             if (entry.coverImage) {
               parts.push(`<p><img src="${escapeHtml(entry.coverImage)}" alt="" /></p>`);
             }
-            const badges = [
-              ...(entry.category?.name ? [entry.category.name] : []),
-              ...entry.tags.slice(0, 2).map((t) => t.name),
-            ];
             return (
               <PinkPostCard
                 key={entry.id}
                 id={`e${entry.id}`}
                 entryId={entry.id}
-                authorName={author}
-                avatar={avatar}
+                authorName={entry.author?.displayName || author}
+                avatar={entry.author?.avatarUrl || ""}
                 isoDate={date}
                 dateLabel={formatChineseDateInTz(date, tz)}
                 pinned={entry.pinned}
-                badges={badges}
                 contentHtml={parts.join("")}
                 href={href}
                 labels={labels}
@@ -65,7 +59,7 @@ export function Home({ model, render }: ThemePageProps<HomePageViewModel>) {
             );
           })
         )}
-
+        <PinkCommentForm labels={labels} />
         <PinkPagination
           page={page}
           totalPages={totalPages}

@@ -1,10 +1,10 @@
 import type { ThemePageProps } from "@openrin/theme-sdk";
+import { PinkCommentForm } from "../components/PinkCommentForm.tsx";
 import { PinkPagination } from "../components/PinkPagination.tsx";
 import { PinkPostCard } from "../components/PinkPostCard.tsx";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import { getPinkLabels } from "../labels.ts";
 import { formatChineseDateInTz, resolveSiteTimeZone } from "../lib/format-time.ts";
-import { getSiteAvatar } from "../lib/settings.ts";
 import type { MomentsPageViewModel } from "../types.ts";
 
 export function Moments({ model, render }: ThemePageProps<MomentsPageViewModel>) {
@@ -15,7 +15,6 @@ export function Moments({ model, render }: ThemePageProps<MomentsPageViewModel>)
   const pageSize = Math.max(1, model.pageSize ?? 20);
   const total = model.total ?? moments.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const avatar = getSiteAvatar(site);
 
   return (
     <BaseLayout site={site} render={render} title={labels.momentsTitle}>
@@ -30,7 +29,7 @@ export function Moments({ model, render }: ThemePageProps<MomentsPageViewModel>)
               key={moment.id}
               id={`m${moment.id}`}
               authorName={moment.authorName || site.siteName}
-              avatar={moment.authorAvatar || avatar}
+              avatar={moment.authorAvatar || ""}
               isoDate={moment.createdAt}
               dateLabel={formatChineseDateInTz(moment.createdAt, tz)}
               contentHtml={moment.renderedHtml}
@@ -39,6 +38,7 @@ export function Moments({ model, render }: ThemePageProps<MomentsPageViewModel>)
             />
           ))
         )}
+        <PinkCommentForm labels={labels} />
         <PinkPagination
           page={page}
           totalPages={totalPages}
