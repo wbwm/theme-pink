@@ -1,0 +1,92 @@
+#pk-banner {
+  position: relative;
+  height: 325px;
+  overflow: visible;
+}
+
+#pk-banner-bg {
+  width: 100%;
+  height: 100%;
+  background-color: var(--pk-text);
+  background-image: var(--pk-banner-image, var(--pk-banner-default));
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position-x: var(--pk-banner-position, 0);
+  background-position-y: 0;
+}
+:root.darkmode #pk-banner-bg {
+  background-image: var(--pk-banner-image-dark, var(--pk-banner-image, var(--pk-banner-default)));
+  background-position-y: var(--pk-banner-position-dark, 0);
+}
+#pk-banner-bg.pk-nobg {
+  background-image: var(--pk-ico-banner_nobg);
+  background-position: 50% 50%;
+}
+
+#pk-banner-info {
+  position: absolute;
+  z-index: 1;
+  left: 25px;
+  right: 25px;
+  bottom: -12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+#pk-banner-info > .pk-name {
+  width: calc(100% - 60px - 15px);
+  height: var(--pk-line-height-grande);
+  margin-top: 12px;
+  overflow: hidden;
+}
+#pk-banner-info > .pk-name > strong {
+  display: inline-block;
+  float: right;
+  width: fit-content;
+  height: var(--pk-line-height-grande);
+  color: #fff;
+  font-size: var(--pk-font-size-grande);
+  font-weight: 500;
+  letter-spacing: 1px;
+  line-height: var(--pk-line-height-grande);
+  text-align: right;
+}
+#pk-banner-info > .pk-name > strong:hover {
+  background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 4"%3E%3Cpath d="M0 3.5c5 0 5-3 10-3s5 3 10 3 5-3 10-3 5 3 10 3" fill="none" stroke="rgba(255, 255, 255, 0.9)" /%3E%3C/svg%3E') 0 100% repeat-x;
+  background-size: 20px auto;
+  animation: pk-wave 1s infinite linear;
+}
+#pk-banner-info > .pk-name > strong.en {
+  font-family: var(--pk-font-rounded);
+  font-weight: bold;
+  letter-spacing: 0;
+}
+
+#pk-banner-info > .pk-avatar {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 7px;
+  background-color: var(--pk-container-bg);
+  background-image: var(--pk-avatar-image, var(--pk-avatar-default));
+  background-size: cover;
+  background-position: 50% 50%;
+  overflow: hidden;
+}
+
+#pk-banner-subinfo {
+  position: absolute;
+  z-index: 1;
+  right: 25px;
+  bottom: -44px;
+  height: var(--pk-line-height-short);
+  color: var(--pk-text-secondary);
+  font-size: var(--pk-font-size-short);
+  line-height: var(--pk-line-height-short);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(100% - 50px);
+}

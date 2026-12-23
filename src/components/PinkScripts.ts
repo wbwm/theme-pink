@@ -1,0 +1,453 @@
+/** Strip comments and collapse whitespace from static inline JS at module load. */
+function compactInlineJs(source: string): string {
+  let out = "";
+  let i = 0;
+  let pendingSpace = false;
+  const isWord = (c: string) => /[A-Za-z0-9_$]/.test(c);
+
+  while (i < source.length) {
+    const ch = source.charAt(i);
+    if (ch === '"' || ch === "'" || ch === "`") {
+      pendingSpace = false;
+      const quote = ch;
+      out += source.charAt(i++);
+      while (i < source.length) {
+        const c = source.charAt(i++);
+        out += c;
+        if (c === "\\" && i < source.length) out += source.charAt(i++);
+        else if (c === quote) break;
+      }
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "/") {
+      i += 2;
+      while (i < source.length && source[i] !== "\n") i++;
+      pendingSpace = true;
+      continue;
+    }
+    if (ch <= " ") {
+      pendingSpace = true;
+      i++;
+      continue;
+    }
+    if (ch === "}" && out[out.length - 1] === ";") out = out.slice(0, -1);
+    if (pendingSpace) {
+      const prev = out[out.length - 1] ?? "";
+      if ((isWord(prev) && isWord(ch)) || (prev === ch && (ch === "+" || ch === "-"))) {
+        out += " ";
+      }
+      pendingSpace = false;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+export const HEAD_PINK_SCRIPT = compactInlineJs(`(() => {
+  var r = document.documentElement;
+  r.classList.add("theme-pink", "pink-js");
+  try {
+    var s = localStorage.getItem("rin-theme-mode"),
+      p = s === "light" || s === "dark" || s === "auto" ? s : "auto",
+      d = p === "dark" || (p === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    r.dataset.colorPreference = p;
+    r.dataset.colorMode = d ? "dark" : "light";
+    r.classList.toggle("darkmode", d);
+    r.classList.toggle("dark", d);
+    r.classList.toggle("light", !d);
+    r.classList.toggle("pk-light-no-backdrop", !d);
+  } catch {}
+})();`);
+
+export const BODY_PINK_SCRIPT = compactInlineJs(`(() => {
+  var d = document, w = window, r = d.documentElement,
+    on = (t, e, f, o) => t.addEventListener(e, f, o),
+    K = "rin-theme-mode",
+    darkMq = w.matchMedia("(prefers-color-scheme: dark)"),
+    readPref = () => { try { return localStorage.getItem(K) || "auto"; } catch { return "auto"; } },
+    savePref = (p) => { try { localStorage.setItem(K, p); } catch {} },
+    apply = (p) => {
+      var v = p === "light" || p === "dark" || p === "auto" ? p : "auto",
+        dk = v === "dark" || (v === "auto" && darkMq.matches);
+      r.dataset.colorPreference = v;
+      r.dataset.colorMode = dk ? "dark" : "light";
+      r.classList.toggle("darkmode", dk);
+      r.classList.toggle("dark", dk);
+      r.classList.toggle("light", !dk);
+      r.classList.toggle("pk-light-no-backdrop", !dk);
+    };
+  apply(readPref());
+  on(darkMq, "change", () => { if (readPref() === "auto") apply("auto"); });
+
+  var bar = d.querySelector("#pk-bar"),
+    banner = d.querySelector("#pk-banner"),
+    misc = d.querySelector("#pk-misc");
+  var onScroll = () => {
+    var y = w.scrollY || r.scrollTop || 0;
+    if (bar && banner) bar.classList.toggle("pk-bar-background", y > Math.max(80, banner.offsetHeight - 60));
+    if (misc) misc.classList.toggle("pk-show", y > 160);
+  };
+  on(w, "scroll", onScroll, { passive: true });
+  onScroll();
+
+  // Dialogs
+  var dialogWrap = d.querySelector("[data-pk-dialog-wrapper]"),
+    dialogFrame = d.querySelector("[data-pk-dialog-frame]"),
+    dialogTitle = d.querySelector("[data-pk-dialog-title]"),
+    dialogFullBtn = d.querySelector("[data-pk-dialog-fullscreen]"),
+    dialogCloseBtn = d.querySelector("[data-pk-dialog-close]");
+  var openDialog = (name) => {
+    if (!dialogWrap) return;
+    dialogWrap.classList.add("pk-open");
+    dialogWrap.setAttribute("data-current", name);
+    dialogFrame && dialogFrame.querySelectorAll("[data-pk-dialog-item]").forEach((el) => {
+      el.classList.toggle("pk-active", el.getAttribute("data-pk-dialog-item") === name);
+    });
+    if (dialogTitle) {
+      var t = d.querySelector("[data-pk-dialog-trigger='" + name + "']");
+      dialogTitle.textContent = t ? (t.getAttribute("aria-label") || t.textContent.trim()) : "";
+    }
+  };
+  var closeDialog = () => {
+    if (!dialogWrap) return;
+    dialogWrap.classList.remove("pk-open", "pk-fullscreen");
+    dialogWrap.setAttribute("data-current", "");
+  };
+  d.querySelectorAll("[data-pk-dialog-trigger]").forEach((el) => {
+    on(el, "click", () => openDialog(el.getAttribute("data-pk-dialog-trigger")));
+  });
+  if (dialogCloseBtn) on(dialogCloseBtn, "click", closeDialog);
+  if (dialogFullBtn) on(dialogFullBtn, "click", () => {
+    dialogWrap && dialogWrap.classList.toggle("pk-fullscreen");
+    if (dialogFullBtn) dialogFullBtn.textContent = dialogWrap && dialogWrap.classList.contains("pk-fullscreen") ? (dialogFullBtn.dataset.close || "关闭全屏") : (dialogFullBtn.dataset.open || "全屏显示");
+  });
+  if (dialogWrap) on(dialogWrap, "click", (e) => { if (e.target === dialogWrap) closeDialog(); });
+
+  // BGM indicator & Surprise me
+  var bgm = d.querySelector("#pk-bgm"),
+    bgmBtn = bgm && bgm.querySelector("[data-pk-bgm]"),
+    bgmBar = bgm && bgm.querySelector("progress"),
+    bgmTimer = null, bgmVal = 0;
+  if (bgmBtn) on(bgmBtn, "click", () => {
+    var btn = bgmBtn.parentElement,
+      playing = btn.classList.toggle("playing");
+    bgmBtn.textContent = playing ? (bgmBtn.dataset.pause || "暂停") : (bgmBtn.dataset.play || "播放");
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    if (playing) {
+      bgmTimer = setInterval(() => {
+        bgmVal = bgmVal >= 100 ? 0 : bgmVal + 0.6;
+        if (bgmBar) bgmBar.value = bgmVal;
+      }, 300);
+    }
+  });
+  var luck = d.querySelector("[data-pk-luck]");
+  if (luck) on(luck, "click", () => {
+    var links = [...d.querySelectorAll(".pk-post-header .pk-post-title[data-href]")].map((x) => x.getAttribute("data-href")).filter(Boolean);
+    if (links.length) w.location.href = links[Math.floor(Math.random() * links.length)];
+  });
+
+  // Fun box (.. action bubble)
+  var closeFunBoxes = (except) => {
+    d.querySelectorAll(".pk-post.pk-funboxshow").forEach((a) => { if (a !== except) a.classList.remove("pk-funboxshow"); });
+  };
+  d.querySelectorAll("[data-pk-fun-ico]").forEach((ico) => {
+    on(ico, "click", (e) => {
+      e.stopPropagation();
+      var art = ico.closest(".pk-post");
+      if (!art) return;
+      var show = !art.classList.contains("pk-funboxshow");
+      closeFunBoxes(show ? art : null);
+      art.classList.toggle("pk-funboxshow", show);
+    });
+  });
+  on(d, "click", (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest(".pk-post-fun")) closeFunBoxes(null);
+  });
+
+  // More / less fold
+  d.querySelectorAll("[data-pk-more]").forEach((btn) => {
+    on(btn, "click", () => {
+      var area = btn.closest(".pk-more-area");
+      if (area) area.classList.toggle("pk-complete");
+    });
+  });
+
+  // Likes & comments
+  var likeKey = "pink-liked-ids";
+  var readLikes = () => { try { return JSON.parse(localStorage.getItem(likeKey) || "[]"); } catch { return []; } };
+  var saveLikes = (arr) => { try { localStorage.setItem(likeKey, JSON.stringify(arr)); } catch {} };
+  var liked = readLikes();
+  var renderLikeBtn = (btn, id, isLiked) => {
+    btn.classList.toggle("liked", isLiked);
+    btn.textContent = isLiked ? (btn.dataset.likedtext || "取消") : (btn.dataset.liketext || "赞");
+  };
+  var renderAside = (art, id, names, isLiked) => {
+    var aside = art.querySelector(".pk-post-aside"),
+      likeArea = aside && aside.querySelector(".pk-post-like"),
+      list = likeArea && likeArea.querySelector("ul");
+    if (!aside || !likeArea || !list) return;
+    var all = names.slice();
+    if (isLiked && all.indexOf("我") < 0) all.unshift("我");
+    if (!isLiked) all = all.filter((n) => n !== "我");
+    list.textContent = "";
+    all.forEach((n) => {
+      var li = d.createElement("li");
+      li.className = "pk-like-name" + (n === "我" ? " me" : "");
+      li.setAttribute("data-separator", ",");
+      li.textContent = n;
+      list.appendChild(li);
+    });
+    var show = all.length > 0 || (aside.querySelector(".pk-post-comment.pk-show") !== null);
+    aside.classList.toggle("pk-show", show);
+    likeArea.classList.toggle("pk-show", all.length > 0);
+  };
+  d.querySelectorAll(".pk-post[data-pk-post-id]").forEach((art) => {
+    var id = art.getAttribute("data-pk-post-id"),
+      likeBtn = art.querySelector(".pk-fun-btn.like"),
+      cmtBtn = art.querySelector(".pk-fun-btn.comment"),
+      cmtForm = art.querySelector(".pk-comment-form"),
+      likeArea = art.querySelector(".pk-post-like"),
+      baseNames = (likeArea && likeArea.getAttribute("data-likers") || "").split(",").filter(Boolean),
+      isLiked = liked.indexOf(id) >= 0;
+    if (likeBtn) renderLikeBtn(likeBtn, id, isLiked);
+    if (likeBtn) on(likeBtn, "click", () => {
+      var next = liked.indexOf(id) < 0;
+      liked = next ? liked.concat([id]) : liked.filter((x) => x !== id);
+      saveLikes(liked);
+      renderLikeBtn(likeBtn, id, next);
+      renderAside(art, id, baseNames, next);
+      closeFunBoxes(null);
+    });
+    if (cmtBtn && cmtForm) on(cmtBtn, "click", () => {
+      closeFunBoxes(null);
+      var show = !cmtForm.classList.contains("pk-show");
+      cmtForm.classList.toggle("pk-show", show);
+      if (show) {
+        var ta = cmtForm.querySelector("textarea");
+        if (ta) ta.focus();
+      }
+    });
+    if (cmtForm) {
+      var submit = cmtForm.querySelector("button");
+      if (submit) on(submit, "click", (e) => {
+        e.preventDefault();
+        var ta = cmtForm.querySelector("textarea"),
+          val = ta ? ta.value.trim() : "";
+        if (!val) return;
+        var entryId = art.getAttribute("data-pk-entry-id");
+        if (!entryId) return;
+        fetch("/api/v1/comments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ entryId: Number(entryId), content: val })
+        }).then((res) => {
+          if (!res.ok) throw new Error("fail");
+          var ul = art.querySelector(".pk-comment-itemslist"),
+            li = d.createElement("li"),
+            div = d.createElement("div"),
+            nm = d.createElement("span"),
+            tx = d.createElement("span");
+          li.className = "pk-comment-container";
+          div.className = "pk-comment-item";
+          nm.className = "pk-comment-name";
+          nm.textContent = "我";
+          tx.className = "pk-comment-text";
+          tx.setAttribute("data-separator", ":");
+          tx.textContent = val;
+          div.appendChild(nm); div.appendChild(tx); li.appendChild(div);
+          if (ul) { ul.appendChild(li); art.querySelector(".pk-post-aside").classList.add("pk-show"); }
+          ta.value = "";
+          cmtForm.classList.remove("pk-show");
+        }).catch(() => { var tip = cmtForm.querySelector(".pk-comment-tip"); if (tip) tip.textContent = "发送失败，请稍后重试"; });
+      });
+    }
+  });
+
+  // Load comments for entry cards
+  d.querySelectorAll(".pk-post[data-pk-entry-id]").forEach((art) => {
+    var id = art.getAttribute("data-pk-entry-id"),
+      ul = art.querySelector(".pk-comment-itemslist");
+    if (!id || !ul) return;
+    fetch("/api/v1/comments?entryId=" + encodeURIComponent(id))
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        var items = data && data.items;
+        if (!Array.isArray(items) || !items.length) return;
+        items.forEach((c) => {
+          var li = d.createElement("li"),
+            row = d.createElement("div"),
+            nm = d.createElement("span"),
+            tx = d.createElement("span"),
+            dt = d.createElement("span");
+          li.className = "pk-comment-container";
+          row.className = "pk-comment-item";
+          nm.className = "pk-comment-name";
+          nm.textContent = c.authorName || "访客";
+          tx.className = "pk-comment-text";
+          tx.setAttribute("data-separator", ":");
+          tx.textContent = c.content || "";
+          dt.className = "pk-comment-date";
+          dt.textContent = (c.createdAt || "").slice(0, 10);
+          row.appendChild(nm); row.appendChild(tx); row.appendChild(dt);
+          li.appendChild(row); ul.appendChild(li);
+        });
+        var aside = art.querySelector(".pk-post-aside");
+        if (aside) aside.classList.add("pk-show");
+        var box = art.querySelector(".pk-post-comment");
+        if (box) box.classList.add("pk-show");
+      }).catch(() => {});
+  });
+
+  // Merge moments into the home feed, sorted by date desc
+  var feed = d.querySelector("#pk-posts"),
+    momentApi = feed && feed.getAttribute("data-pk-moments-api");
+  if (feed && momentApi) {
+    fetch(momentApi)
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        var items = data && data.items;
+        if (!Array.isArray(items) || !items.length) return;
+        var name = feed.getAttribute("data-pk-author") || "我",
+          avatar = feed.getAttribute("data-pk-avatar") || "",
+          isZh = (r.lang || "").indexOf("zh") === 0;
+        items.forEach((m) => {
+          var art = d.createElement("article");
+          art.className = "pk-post";
+          art.setAttribute("data-pk-post-id", "m" + m.id);
+          art.setAttribute("data-date", m.createdAt || "");
+          var av = d.createElement("div"); av.className = "pk-post-avatar";
+          if (avatar) { var ai = d.createElement("img"); ai.src = avatar; ai.alt = name; av.appendChild(ai); }
+          var main = d.createElement("div"); main.className = "pk-post-main";
+          var head = d.createElement("header"); head.className = "pk-post-header";
+          var title = d.createElement("div"); title.className = "pk-post-title pk-selectable"; title.textContent = m.authorName || name;
+          head.appendChild(title);
+          var sec = d.createElement("section"); sec.className = "pk-post-content pk-selectable";
+          sec.innerHTML = m.renderedHtml || "";
+          var foot = d.createElement("footer"); foot.className = "pk-post-footer";
+          var info = d.createElement("div"); info.className = "pk-post-info";
+          var dt = m.createdAt ? new Date(m.createdAt) : null;
+          info.textContent = dt && !isNaN(dt.getTime()) ? dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日" : "";
+          var fun = d.createElement("div"); fun.className = "pk-post-fun";
+          var ico = d.createElement("div"); ico.className = "pk-fun-ico pk-txt-hide"; ico.setAttribute("data-pk-fun-ico", ""); ico.textContent = "互动";
+          var box = d.createElement("div"); box.className = "pk-fun-box";
+          var lb = d.createElement("div"); lb.className = "pk-fun-btn like"; lb.setAttribute("data-pk-fun-ico", ""); lb.setAttribute("data-liketext", "赞"); lb.setAttribute("data-likedtext", "取消"); lb.textContent = "赞";
+          var cb = d.createElement("div"); cb.className = "pk-fun-btn comment"; cb.textContent = "评论";
+          box.appendChild(lb); box.appendChild(cb); fun.appendChild(ico); fun.appendChild(box);
+          foot.appendChild(info); foot.appendChild(fun);
+          var aside = d.createElement("aside"); aside.className = "pk-post-aside";
+          var la = d.createElement("div"); la.className = "pk-fun-area pk-post-like";
+          var ul = d.createElement("ul"); ul.className = "pk-like-userslist";
+          la.appendChild(ul); aside.appendChild(la);
+          main.appendChild(head); main.appendChild(sec); main.appendChild(foot); main.appendChild(aside);
+          art.appendChild(av); art.appendChild(main);
+          if (liked.indexOf("m" + m.id) >= 0) renderLikeBtn(lb, "m" + m.id, true);
+          on(lb, "click", () => {
+            var id = "m" + m.id, next = liked.indexOf(id) < 0;
+            liked = next ? liked.concat([id]) : liked.filter((x) => x !== id);
+            saveLikes(liked);
+            renderLikeBtn(lb, id, next);
+            renderAside(art, id, [], next);
+            closeFunBoxes(null);
+          });
+          on(ico, "click", (e) => {
+            e.stopPropagation();
+            var show = !art.classList.contains("pk-funboxshow");
+            closeFunBoxes(show ? art : null);
+            art.classList.toggle("pk-funboxshow", show);
+          });
+          feed.insertBefore(art, d.querySelector("#pk-navigation"));
+        });
+        // Sort articles (skip first sticky card) by data-date desc
+        var arts = [...feed.querySelectorAll("article.pk-post")],
+          sticky = arts.filter((a) => a.querySelector(".pk-post-status.sticky")),
+          rest = arts.filter((a) => a.querySelector(".pk-post-status.sticky") === null);
+        rest.sort((a, b) => (b.getAttribute("data-date") || "").localeCompare(a.getAttribute("data-date") || ""));
+        var nav = d.querySelector("#pk-navigation");
+        rest.forEach((a) => feed.insertBefore(a, nav));
+        sticky.forEach((a) => feed.insertBefore(a, rest[0] || nav));
+        // Fold long moments
+        feed.querySelectorAll(".pk-post-content").forEach((sec) => {
+          if (sec.textContent.length > 180 && !sec.querySelector(".pk-more-area")) {
+            var ps = [...sec.querySelectorAll("p")], total = 0;
+            ps.forEach((p, idx) => {
+              total += p.textContent.length;
+              if (total > 160 && idx < ps.length - 1) {
+                var area = d.createElement("span"); area.className = "pk-more-area";
+                var ell = d.createElement("span"); ell.className = "pk-more-ellipsis"; ell.textContent = "…";
+                var more = d.createElement("span"); more.className = "pk-more-content";
+                ps.slice(idx + 1).forEach((q) => more.appendChild(q.cloneNode(true)));
+                ps.slice(idx + 1).forEach((q) => q.remove());
+                var btn = d.createElement("span"); btn.className = "pk-more-btn pk-more"; btn.setAttribute("data-pk-more", ""); btn.textContent = "全文";
+                var less = d.createElement("span"); less.className = "pk-more-btn pk-less"; less.setAttribute("data-pk-more", ""); less.textContent = "收起";
+                area.appendChild(ell); area.appendChild(more); area.appendChild(btn); area.appendChild(less);
+                sec.appendChild(area);
+                on(btn, "click", () => area.classList.add("pk-complete"));
+                on(less, "click", () => area.classList.remove("pk-complete"));
+              }
+            });
+          }
+        });
+      }).catch(() => {});
+  }
+
+  // Image viewer
+  var viewer = d.querySelector("[data-pk-viewer]"),
+    viewerImg = viewer && viewer.querySelector("img"),
+    viewerCount = viewer && viewer.querySelector(".pk-viewer-count"),
+    gallery = [], gIndex = 0;
+  var showViewer = (src, list, idx) => {
+    if (!viewer || !viewerImg) return;
+    gallery = list || [src]; gIndex = idx || 0;
+    viewerImg.src = gallery[gIndex];
+    viewer.classList.add("pk-show");
+    if (viewerCount) viewerCount.textContent = gallery.length > 1 ? (gIndex + 1) + "/" + gallery.length : "";
+  };
+  var closeViewer = () => { if (viewer) viewer.classList.remove("pk-show"); };
+  d.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    var a = e.target.closest(".pk-post-gallery > a, .pk-post-content > p > img");
+    if (!a) return;
+    var all = [...d.querySelectorAll(".pk-post-gallery > a, .pk-post-content > p > img")],
+      src = a.tagName === "IMG" ? a.getAttribute("src") : (a.querySelector("img") && a.querySelector("img").getAttribute("src"));
+    if (!src) return;
+    var urls = all.map((x) => x.tagName === "IMG" ? x.getAttribute("src") : (x.querySelector("img") && x.querySelector("img").getAttribute("src"))).filter(Boolean);
+    showViewer(src, urls, urls.indexOf(src));
+    e.preventDefault();
+  });
+  if (viewer) on(viewer, "click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest("[data-pk-viewer-close]") || e.target.closest(".pk-viewer-image")) closeViewer();
+    else if (e.target.closest("[data-pk-viewer-prev]")) { gIndex = (gIndex - 1 + gallery.length) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
+    else if (e.target.closest("[data-pk-viewer-next]")) { gIndex = (gIndex + 1) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
+  });
+  on(d, "keydown", (e) => {
+    if (e.key === "Escape") { closeViewer(); closeDialog(); closeFunBoxes(null); }
+    if (viewer && viewer.classList.contains("pk-show")) {
+      if (e.key === "ArrowLeft") { gIndex = (gIndex - 1 + gallery.length) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
+      if (e.key === "ArrowRight") { gIndex = (gIndex + 1) % gallery.length; showViewer(gallery[gIndex], gallery, gIndex); }
+    }
+  });
+
+  // Floating buttons
+  var appear = d.querySelector("[data-pk-appearance]");
+  if (appear) on(appear, "click", () => {
+    var v = readPref(), next = r.classList.contains("darkmode") ? "light" : "dark";
+    if (v === "auto") next = r.classList.contains("darkmode") ? "light" : "dark";
+    savePref(next);
+    apply(next);
+  });
+  var likeit = d.querySelector("#pk-likeit"), likeCount = 20;
+  try { likeCount = Number(localStorage.getItem("pink-likeit") || "20") || 20; } catch {}
+  if (likeit) {
+    if (likeCount > 20) likeit.classList.add("pk-liked");
+    on(likeit, "click", () => {
+      var next = likeit.classList.toggle("pk-liked");
+      likeCount = next ? likeCount + 1 : Math.max(20, likeCount - 1);
+      try { localStorage.setItem("pink-likeit", String(likeCount)); } catch {}
+      likeit.title = next ? "谢谢！现在有" + likeCount + "个人喜欢这里了。" : "我喜欢这里";
+    });
+  }
+  var totop = d.querySelector("#pk-totop");
+  if (totop) on(totop, "click", () => w.scrollTo({ top: 0, behavior: "smooth" }));
+})();`);

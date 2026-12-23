@@ -1,0 +1,163 @@
+.pk-simple-page {
+  padding: 24px 25px 30px;
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.pk-simple-page > h1 {
+  margin: 0 0 12px;
+  color: var(--pk-text-highlight);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 500;
+}
+.pk-simple-page > h2 {
+  margin: 20px 0 8px;
+  color: var(--pk-text-highlight);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.pk-simple-page a { color: var(--pk-text-highlight); }
+.pk-simple-page a:hover { text-decoration: underline; }
+.pk-simple-page .pk-muted { color: var(--pk-text-secondary); font-size: 14px; }
+.pk-simple-page ul.pk-list { margin: 0; padding: 0; list-style: none; }
+.pk-simple-page ul.pk-list > li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pk-splitline);
+}
+.pk-simple-page ul.pk-list > li:last-child { border-bottom: 0; }
+.pk-simple-page .pk-list-title { display: block; font-size: 16px; }
+.pk-simple-page .pk-list-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--pk-text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.pk-simple-page .pk-tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pk-simple-page .pk-tag-cloud a {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--pk-button-bg);
+  font-size: 14px;
+}
+.pk-simple-page .pk-search-form {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.pk-simple-page .pk-search-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--pk-splitline);
+  border-radius: 4px;
+  background: var(--pk-button-bg);
+  color: var(--pk-text);
+  font: inherit;
+  font-size: 16px;
+}
+.pk-simple-page .pk-search-form button {
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--pk-text-highlight);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.pk-simple-page .pk-empty {
+  padding: 30px 0;
+  color: var(--pk-text-secondary);
+  text-align: center;
+}
+.pk-simple-page .pk-friend-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pk-splitline);
+}
+.pk-simple-page .pk-friend-card img {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: var(--pk-button-bg);
+}
+.pk-simple-page .pk-friend-card .pk-friend-main { flex: 1; min-width: 0; }
+.pk-simple-page .pk-friend-card .pk-friend-name { color: var(--pk-text-highlight); font-size: 16px; }
+.pk-simple-page .pk-friend-card .pk-friend-desc {
+  color: var(--pk-text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.pk-simple-page .pk-friend-notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: var(--pk-block-bg);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+/* Entry detail: same card look as a moment */
+.pk-entry-title {
+  margin: 0 0 8px;
+  color: var(--pk-text);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.pk-entry-meta {
+  margin-bottom: 12px;
+  color: var(--pk-text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.pk-entry-meta a { color: var(--pk-text-highlight); }
+.pk-entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.pk-entry-tags a {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--pk-button-bg);
+  color: var(--pk-text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.pk-entry-comments {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: var(--pk-block-bg);
+}
+.pk-entry-comments h2 {
+  margin: 0 0 8px;
+  color: var(--pk-text-highlight);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.pk-entry-comments .pk-comment-item {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--pk-splitline);
+  font-size: 16px;
+  line-height: 24px;
+}
+.pk-entry-comments .pk-comment-item:last-child { border-bottom: 0; }
+.pk-entry-comments .pk-comment-date { color: var(--pk-text-secondary); font-size: 14px; margin-left: 6px; }
+.pk-entry-comments .pk-comment-content { margin-top: 2px; word-break: break-all; }

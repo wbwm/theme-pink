@@ -1,0 +1,102 @@
+@keyframes pk-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pk-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes pk-slide-up {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pk-funbox {
+  0% { opacity: 0; transform: translateX(5px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pk-wave {
+  0% { background-position-x: 0; }
+  100% { background-position-x: -20px; }
+}
+
+@keyframes pk-online {
+  0% { opacity: 0.35; }
+  100% { opacity: 0.7; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  color: var(--pk-text);
+  font: normal var(--pk-font-size) / var(--pk-line-height) var(--pk-font-primary);
+  background-color: var(--pk-page-bg);
+  background-image: var(--pk-backdrop);
+  background-position: 50% 0%;
+  background-repeat: repeat;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+html.pk-no-backdrop { background-image: none; }
+html.pk-light-no-backdrop { background-image: none; }
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img { display: block; max-width: 100%; }
+
+::placeholder { color: var(--pk-text-secondary); }
+
+.pk-container {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  background-color: var(--pk-container-bg);
+  min-height: 100vh;
+}
+
+.pk-clear::after { display: block; clear: both; content: ''; }
+.pk-left { float: left; }
+.pk-right { float: right; }
+.pk-ellipsis { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.pk-selectable { -webkit-user-select: text; user-select: text; }
+.pk-imgblock { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.pk-txt-hide {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: transparent;
+  font-size: 0;
+  text-indent: -100em;
+  overflow: hidden;
+}
+
+.pk-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+  padding: 8px 14px;
+  background: var(--pk-text-highlight);
+  color: #fff;
+  font-size: 14px;
+}
+.pk-skip-link:focus { left: 12px; top: 12px; }
+
+@media (max-width: 600px) {
+  .pk-container { width: 100%; min-width: 320px; }
+}
